@@ -15,6 +15,14 @@ META = {
 }
 
 
+def ordinal(n):
+    if 11 <= n % 100 <= 13:
+        suffix = "th"
+    else:
+        suffix = {1: "st", 2: "nd", 3: "rd"}.get(n % 10, "th")
+    return f"{n}{suffix}"
+
+
 def extract_ranking(csv_text):
     ranking = []
     for i, line in enumerate(csv_text.splitlines()):
@@ -22,7 +30,8 @@ def extract_ranking(csv_text):
         if not line:
             continue
         _start_no, name, score = (p.strip() for p in line.split(",", 2))
-        place = MEDALS[i] if i < len(MEDALS) else f"{i + 1}th"
+        # Non-medal places are padded to line up with the icon + space of medal rows.
+        place = f"{MEDALS[i]} {ordinal(i + 1)}" if i < len(MEDALS) else f"   {ordinal(i + 1)}"
         ranking.append((place, name, score))
     return ranking
 
