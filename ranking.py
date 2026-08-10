@@ -110,18 +110,27 @@ def render_table(meta, ranking):
     return "\n".join(lines)
 
 
+def default_tournament_dir(data_dir):
+    subdirs = [p for p in data_dir.iterdir() if p.is_dir()]
+    if len(subdirs) != 1:
+        raise SystemExit(
+            f"Specify a tournament directory: found {len(subdirs)} under {data_dir}"
+        )
+    return subdirs[0]
+
+
 def main():
     data_dir = Path(__file__).resolve().parent / "data"
-    file_path = Path(sys.argv[1]) if len(sys.argv) > 1 else data_dir / "final_ranking.csv"
+    tournament_dir = Path(sys.argv[1]) if len(sys.argv) > 1 else default_tournament_dir(data_dir)
 
-    meta = TournamentMeta.from_yaml(data_dir / "tournament.yaml")
-    csv_text = file_path.read_text(encoding="utf-8")
+    meta = TournamentMeta.from_yaml(tournament_dir / "tournament.yaml")
+    csv_text = (tournament_dir / "final_ranking.csv").read_text(encoding="utf-8")
     ranking = extract_ranking(csv_text)
 
     table = render_table(meta, ranking)
     print(table)
 
-    out_file = data_dir / "tournament.txt"
+    out_file = tournament_dir / "tournament.txt"
     out_file.write_text(table + "\n", encoding="utf-8")
 
 
