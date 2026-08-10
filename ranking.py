@@ -7,7 +7,6 @@ MEDALS = ["🥇", "🥈", "🥉"]
 
 # Placeholder metadata until this is wired up to a real source.
 META = {
-    "title": "Test 2",
     "game": "Chess",
     "format": "Round Robin",
     "players": "3",
@@ -81,7 +80,7 @@ def render_table(meta, ranking):
         max(display_width(headers[2]), *(display_width(r[2]) for r in ranking)),
     ]
 
-    banner_text = f"{meta['title']} - FINAL STANDINGS"
+    banner_text = "FINAL STANDINGS"
     meta_line = f"Game: {meta['game']} | Format: {meta['format']} | Players: {meta['players']}"
     started_line = f"Started: {meta['started']}"
     organizer_line = f"Organized by: {meta['organizer']}"
