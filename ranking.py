@@ -3,16 +3,9 @@ import sys
 import unicodedata
 from pathlib import Path
 
-MEDALS = ["🥇", "🥈", "🥉"]
+from model.tournament_meta import TournamentMeta
 
-# Placeholder metadata until this is wired up to a real source.
-META = {
-    "game": "Chess",
-    "format": "Round Robin",
-    "players": "3",
-    "started": "August 6 at 2:53 PM CEST",
-    "organizer": "_SergO_",
-}
+MEDALS = ["🥇", "🥈", "🥉"]
 
 
 def ordinal(n):
@@ -90,15 +83,13 @@ def render_table(meta, ranking):
     ]
 
     banner_text = "FINAL STANDINGS"
-    meta_line = f"Game: {meta['game']} | Format: {meta['format']} | Players: {meta['players']}"
-    started_line = f"Started: {meta['started']}"
-    organizer_line = f"Organized by: {meta['organizer']}"
+    meta_line = f"Format: {meta.format} | Players: {len(ranking)}"
+    organizer_line = f"Organized by: {meta.organizer}"
 
     width = max(
         table_width(widths),
         len(banner_text) + 4,
         len(meta_line) + 4,
-        len(started_line) + 4,
         len(organizer_line) + 4,
     )
     widths = widen_evenly(widths, width)
@@ -108,7 +99,6 @@ def render_table(meta, ranking):
     lines.append(f"|{banner_text.center(width - 2)}|")
     lines.append("=" * width)
     lines.append(boxed(meta_line, width))
-    lines.append(boxed(started_line, width))
     lines.append(hline(widths))
     lines.append(row(headers, widths))
     lines.append(hline(widths))
@@ -124,10 +114,11 @@ def main():
     data_dir = Path(__file__).resolve().parent / "data"
     file_path = Path(sys.argv[1]) if len(sys.argv) > 1 else data_dir / "final_ranking.csv"
 
+    meta = TournamentMeta.from_yaml(data_dir / "tournament.yaml")
     csv_text = file_path.read_text(encoding="utf-8")
     ranking = extract_ranking(csv_text)
 
-    table = render_table(META, ranking)
+    table = render_table(meta, ranking)
     print(table)
 
     out_file = data_dir / "tournament.txt"
