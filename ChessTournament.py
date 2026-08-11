@@ -3,6 +3,7 @@ import argparse
 from pathlib import Path
 
 from model.csv_model import read_csv_rows, write_csv_rows
+from model.pairing import Pairing
 from model.player import Player
 from model.tournament_meta import TournamentMeta
 from pairings import generate_pairings
@@ -39,6 +40,16 @@ def cmd_round(tournament_dir, args):
     players = read_csv_rows(tournament_dir / "starting_list.csv", Player)
 
     standings = compute_standings(players, tournament_dir, args.round, meta)
+
+    # The organizer fills results into round_{round}_pairings.csv by hand; re-render
+    # its .txt announcement now that the results are in (not earlier rounds' pages).
+    played_pairings = read_csv_rows(tournament_dir / f"round_{args.round}_pairings.csv", Pairing)
+    played_table = render_pairings(meta, args.round, played_pairings, len(players))
+    print(played_table)
+    (tournament_dir / f"round_{args.round}_pairings.txt").write_text(
+        played_table + "\n", encoding="utf-8"
+    )
+
     write_csv_rows(tournament_dir / f"round_{args.round}_standings.csv", standings)
     standings_table = render_round_standings(meta, args.round, standings)
     print(standings_table)
