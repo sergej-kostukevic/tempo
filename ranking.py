@@ -4,16 +4,18 @@ from pathlib import Path
 
 from model.tournament_meta import TournamentMeta
 from render.templates import render_final_standings
+from standings import points_for
 
 
-def extract_ranking(csv_text):
+def extract_ranking(csv_text, meta):
     ranking = []
     for line in csv_text.splitlines():
         line = line.strip()
         if not line:
             continue
         _start_no, name, score = (p.strip() for p in line.split(",", 2))
-        ranking.append((name, score))
+        wins, draws, losses = (int(v) for v in score.split("-"))
+        ranking.append((name, score, points_for(wins, draws, losses, meta)))
     return ranking
 
 
@@ -32,7 +34,7 @@ def main():
 
     meta = TournamentMeta.from_yaml(tournament_dir / "tournament.yaml")
     csv_text = (tournament_dir / "final_ranking.csv").read_text(encoding="utf-8")
-    ranking = extract_ranking(csv_text)
+    ranking = extract_ranking(csv_text, meta)
 
     table = render_final_standings(meta, ranking)
     print(table)
