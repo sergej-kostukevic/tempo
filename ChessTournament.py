@@ -6,8 +6,13 @@ from model.csv_model import read_csv_rows, write_csv_rows
 from model.pairing import Pairing
 from model.player import Player
 from model.tournament_meta import TournamentMeta
-from pairings import generate_pairings
-from render.templates import render_pairings, render_round_standings, render_starting_list
+from pairings import generate_pairings, total_rounds
+from render.templates import (
+    render_final_standings_from_standings,
+    render_pairings,
+    render_round_standings,
+    render_starting_list,
+)
 from standings import compute_standings
 
 DATA_DIR = Path(__file__).resolve().parent / "data"
@@ -56,6 +61,13 @@ def cmd_round(tournament_dir, args):
     (tournament_dir / f"round_{args.round}_standings.txt").write_text(
         standings_table + "\n", encoding="utf-8"
     )
+
+    if args.round >= total_rounds(len(players)):
+        final_table = render_final_standings_from_standings(meta, standings)
+        print(final_table)
+        write_csv_rows(tournament_dir / "final_standings.csv", standings)
+        (tournament_dir / "final_standings.txt").write_text(final_table + "\n", encoding="utf-8")
+        return
 
     next_round = args.round + 1
     pairings = generate_pairings(players, next_round)

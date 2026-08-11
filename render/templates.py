@@ -44,12 +44,17 @@ def format_points(points):
     return f"{points:g}"
 
 
-def _render_ranking_page(title, meta, ranking):
+def _place(i, show_medals):
+    if not show_medals:
+        return ordinal(i + 1)
+    # Non-medal places are padded to line up with the icon + space of medal rows.
+    return f"{MEDALS[i]} {ordinal(i + 1)}" if i < len(MEDALS) else f"   {ordinal(i + 1)}"
+
+
+def _render_ranking_page(title, meta, ranking, show_medals):
     rows = []
     for i, (name, score, points) in enumerate(ranking):
-        # Non-medal places are padded to line up with the icon + space of medal rows.
-        place = f"{MEDALS[i]} {ordinal(i + 1)}" if i < len(MEDALS) else f"   {ordinal(i + 1)}"
-        rows.append([place, name, score, format_points(points)])
+        rows.append([_place(i, show_medals), name, score, format_points(points)])
     header_lines = [f"Format: {meta.format} | Players: {len(ranking)}"]
     footer_lines = [f"Organized by: {meta.organizer}"]
     return render_page(
@@ -61,10 +66,20 @@ def _render_ranking_page(title, meta, ranking):
     )
 
 
+def _standing_ranking(standings):
+    return [(s.name, f"{s.wins}-{s.draws}-{s.losses}", s.points) for s in standings]
+
+
 def render_final_standings(meta, ranking):
-    return _render_ranking_page("FINAL STANDINGS", meta, ranking)
+    # Medals are reserved for the final standings; round-by-round pages don't show them.
+    return _render_ranking_page("FINAL STANDINGS", meta, ranking, show_medals=True)
 
 
 def render_round_standings(meta, round_no, standings):
-    ranking = [(s.name, f"{s.wins}-{s.draws}-{s.losses}", s.points) for s in standings]
-    return _render_ranking_page(f"STANDINGS AFTER ROUND {round_no}", meta, ranking)
+    return _render_ranking_page(
+        f"STANDINGS AFTER ROUND {round_no}", meta, _standing_ranking(standings), show_medals=False
+    )
+
+
+def render_final_standings_from_standings(meta, standings):
+    return render_final_standings(meta, _standing_ranking(standings))

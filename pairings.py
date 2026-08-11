@@ -16,6 +16,11 @@ def _seats(players, round_no):
     return [fixed] + rotated_rest
 
 
+def total_rounds(player_count):
+    # An odd count needs one extra round so everyone's single bye lands somewhere.
+    return player_count if player_count % 2 else player_count - 1
+
+
 def generate_pairings(players, round_no):
     seats = _seats(players, round_no)
     n = len(seats)
