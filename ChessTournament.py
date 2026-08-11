@@ -6,7 +6,7 @@ from model.csv_model import read_csv_rows, write_csv_rows
 from model.player import Player
 from model.tournament_meta import TournamentMeta
 from pairings import generate_round1_pairings
-from render.templates import render_starting_list
+from render.templates import render_pairings, render_starting_list
 
 DATA_DIR = Path(__file__).resolve().parent / "data"
 
@@ -21,6 +21,10 @@ def cmd_init(tournament_dir):
 
     pairings = generate_round1_pairings(players)
     write_csv_rows(tournament_dir / "round_1_pairings.csv", pairings)
+
+    pairings_table = render_pairings(meta, 1, pairings, len(players))
+    print(pairings_table)
+    (tournament_dir / "round_1_pairings.txt").write_text(pairings_table + "\n", encoding="utf-8")
 
 
 COMMANDS = {
