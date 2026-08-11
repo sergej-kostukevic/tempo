@@ -1,10 +1,6 @@
 from model.csv_model import read_csv_rows
-from model.pairing import Pairing
+from model.pairing import BLACK_WINS, DRAW, Pairing, WHITE_WINS
 from model.standing import Standing
-
-WHITE_WINS = "1"
-BLACK_WINS = "2"
-DRAW = "0"
 
 
 def points_for(wins, draws, losses, meta):
