@@ -13,16 +13,16 @@ def points_for(wins, draws, losses, meta):
 
 def compute_standings(players, tournament_dir, through_round, meta):
     tally = {p.name: {"wins": 0, "draws": 0, "losses": 0} for p in players}
+    errors = []
 
     for round_no in range(1, through_round + 1):
         path = tournament_dir / f"round_{round_no}_pairings.csv"
         for pairing in read_csv_rows(path, Pairing):
+            game = f"{path.name}: {pairing.player1} vs {pairing.player2}"
             result = pairing.result
             if not result:
-                raise ValueError(
-                    f"{path}: missing result for {pairing.player1} vs {pairing.player2}"
-                )
-            if result == WHITE_WINS:
+                errors.append(f"{game}: missing result")
+            elif result == WHITE_WINS:
                 tally[pairing.player1]["wins"] += 1
                 tally[pairing.player2]["losses"] += 1
             elif result == BLACK_WINS:
@@ -32,9 +32,10 @@ def compute_standings(players, tournament_dir, through_round, meta):
                 tally[pairing.player1]["draws"] += 1
                 tally[pairing.player2]["draws"] += 1
             else:
-                raise ValueError(
-                    f"{path}: unknown result {result!r} for {pairing.player1} vs {pairing.player2}"
-                )
+                errors.append(f"{game}: invalid result {result!r} (expected 1, 2, or 0)")
+
+    if errors:
+        raise ValueError("\n".join(errors))
 
     standings = [
         Standing(name, t["wins"], t["draws"], t["losses"], points_for(**t, meta=meta))

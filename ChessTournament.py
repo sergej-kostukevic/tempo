@@ -68,7 +68,10 @@ def main():
     if not tournament_dir.is_dir():
         raise SystemExit(f"Tournament directory not found: {tournament_dir}")
 
-    COMMANDS[args.command](tournament_dir, args)
+    try:
+        COMMANDS[args.command](tournament_dir, args)
+    except ValueError as e:
+        raise SystemExit(f"Error: {e}") from e
 
 
 if __name__ == "__main__":
