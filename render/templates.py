@@ -19,11 +19,15 @@ def ordinal(n):
 
 
 def render_starting_list(meta, players):
-    rows = [[str(i + 1), player.name] for i, player in enumerate(players)]
+    rows = [[str(i + 1), player.name, player.note] for i, player in enumerate(players)]
     header_lines = [f"Format: {meta.format} | Players: {len(players)}"]
     footer_lines = [f"Organized by: {meta.organizer}"]
     return render_page(
-        "STARTING LIST", ["No", "Player"], rows, header_lines=header_lines, footer_lines=footer_lines
+        "STARTING LIST",
+        ["No", "Player", "Note"],
+        rows,
+        header_lines=header_lines,
+        footer_lines=footer_lines,
     )
 
 
