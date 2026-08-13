@@ -32,12 +32,12 @@ def render_starting_list(meta, players):
 
 
 def render_pairings(meta, round_no, pairings, player_count):
-    rows = [[p.player1, p.player2, format_result(p.result)] for p in pairings]
+    rows = [[p.player1, format_result(p.result), p.player2] for p in pairings]
     header_lines = [f"Format: {meta.format} | Players: {player_count}"]
     footer_lines = [f"Organized by: {meta.organizer}"]
     return render_page(
         f"ROUND {round_no} PAIRINGS",
-        ["White", "Black", "Result"],
+        ["White", "Result", "Black"],
         rows,
         header_lines=header_lines,
         footer_lines=footer_lines,
