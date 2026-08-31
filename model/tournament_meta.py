@@ -3,6 +3,19 @@ from dataclasses import dataclass, fields
 
 import yaml
 
+# Canonical display spelling for known formats, keyed by a normalized form
+# (lowercase, spaces/underscores collapsed to a single hyphen) so
+# "Round Robin", "round-robin", and "round_robin" in tournament.yaml all
+# resolve to the same on-screen name.
+FORMAT_DISPLAY_NAMES = {
+    "round-robin": "Round-robin",
+}
+
+
+def _normalize_format(value):
+    key = "-".join(value.strip().lower().replace("_", " ").replace("-", " ").split())
+    return FORMAT_DISPLAY_NAMES.get(key, value)
+
 
 @dataclass
 class TournamentMeta:
@@ -15,6 +28,9 @@ class TournamentMeta:
     win_points: float = 1.0
     draw_points: float = 0.5
     loss_points: float = 0.0
+
+    def __post_init__(self):
+        self.format = _normalize_format(self.format)
 
     @classmethod
     def from_yaml(cls, path):
