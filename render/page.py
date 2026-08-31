@@ -24,20 +24,23 @@ def render_page(title, headers, rows, header_lines=None, footer_lines=None, tour
     )
     widths = widen_evenly(widths, width)
 
-    lines = [style.banner_horizontal * width]
+    f = style.frame
+    t = style.table
+
+    lines = [f.corner_top_left + f.horizontal * (width - 2) + f.corner_top_right]
     if tournament_name:
-        lines.append(f"{style.banner_vertical}{tournament_name.center(width - 2)}{style.banner_vertical}")
-    lines.append(f"{style.banner_vertical}{title.center(width - 2)}{style.banner_vertical}")
-    lines.append(style.banner_horizontal * width)
+        lines.append(f"{f.vertical}{tournament_name.center(width - 2)}{f.vertical}")
+    lines.append(f"{f.vertical}{title.center(width - 2)}{f.vertical}")
+    lines.append(f.tee_left + f.horizontal * (width - 2) + f.tee_right)
     for line in header_lines:
-        lines.append(boxed(line, width, style.banner_vertical))
-    lines.append(hline(widths, *style.top, style.horizontal))
-    lines.append(row(headers, widths, style.vertical))
-    lines.append(hline(widths, *style.mid, style.horizontal))
+        lines.append(boxed(line, width, f.vertical))
+    lines.append(hline(widths, style.table_top_left, t.tee_down, style.table_top_right, t.horizontal))
+    lines.append(row(headers, widths, t.vertical))
+    lines.append(hline(widths, t.tee_left, t.cross, t.tee_right, t.horizontal))
     for r in rows:
-        lines.append(row(r, widths, style.vertical))
-    lines.append(hline(widths, *style.bottom, style.horizontal))
+        lines.append(row(r, widths, t.vertical))
+    lines.append(hline(widths, style.table_bottom_left, t.tee_up, style.table_bottom_right, t.horizontal))
     for line in footer_lines:
-        lines.append(boxed(line, width, style.banner_vertical))
-    lines.append(style.banner_horizontal * width)
+        lines.append(boxed(line, width, f.vertical))
+    lines.append(f.corner_bottom_left + f.horizontal * (width - 2) + f.corner_bottom_right)
     return "\n".join(lines)

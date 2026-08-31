@@ -17,8 +17,15 @@ def _normalize_format(value):
     return FORMAT_DISPLAY_NAMES.get(key, value)
 
 
-# Output graphics styles supported by render/style.py.
-GRAPHICS_STYLES = {"SQL", "BOX_DRAWING"}
+# Output graphics styles supported by render/style.py (keep in sync with its STYLES dict).
+GRAPHICS_STYLES = {
+    "SQL",
+    "BOX_DRAWING_LIGHT",
+    "BOX_DRAWING_HEAVY",
+    "BOX_DRAWING_DOUBLE",
+    "BOX_DRAWING_DOUBLE_FRAME",
+    "BOX_DRAWING_HEAVY_FRAME",
+}
 
 
 @dataclass
