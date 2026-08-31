@@ -29,6 +29,12 @@ GRAPHICS_STYLES = {
     "BOX_DRAWING_HEAVY_FRAME_SOLID",
 }
 
+# ORDERED: rounds are played and recorded one at a time, in order (the
+# default). SIMULTANEOUS: every round's pairings are scheduled upfront and
+# players report results whenever they play, in any round, at any time; see
+# ChessTournament.py's "round" command for how each mode drives it.
+MODES = {"ORDERED", "SIMULTANEOUS"}
+
 
 @dataclass
 class TournamentMeta:
@@ -36,6 +42,7 @@ class TournamentMeta:
     organizer: str
     name: str = ""
     graphics: str = "SQL"
+    mode: str = "ORDERED"
     # Points awarded per game outcome. Defaults are standard chess scoring;
     # override in tournament.yaml for other schemes, e.g. Norway Chess uses
     # win_points: 3, draw_points: 1, loss_points: 0.
@@ -50,6 +57,9 @@ class TournamentMeta:
             raise ValueError(
                 f"Unknown graphics style: {self.graphics!r}. Expected one of: {', '.join(sorted(GRAPHICS_STYLES))}"
             )
+        self.mode = self.mode.strip().upper()
+        if self.mode not in MODES:
+            raise ValueError(f"Unknown mode: {self.mode!r}. Expected one of: {', '.join(sorted(MODES))}")
 
     @classmethod
     def from_yaml(cls, path):

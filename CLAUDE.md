@@ -42,7 +42,7 @@ render/
   page.py            render_page(): shared banner + table layout for every .txt page
   style.py           GraphicsStyle / LineWeight: the box-drawing style system
   table.py           Low-level table primitives (hline, row, boxed, width padding)
-  templates.py       The four page builders (starting list, pairings, round/final standings)
+  templates.py       Page builders (starting list, pairings, round/final/current standings)
 ```
 
 Data flow for one round: `ChessTournament.py` calls `pairings.py` to
@@ -65,10 +65,45 @@ default — no changes needed to `csv_model.py` itself.
 Loaded from `tournament.yaml` via `TournamentMeta.from_yaml()`, which
 validates required fields (no dataclass default) and rejects unknown YAML
 keys. `__post_init__` normalizes `format` (accepts any casing/spacing of
-"round robin", always displays `Round-robin`) and `graphics` (uppercased,
+"round robin", always displays `Round-robin`), `graphics` (uppercased,
 validated against `GRAPHICS_STYLES` — must be kept in sync with
-`render/style.STYLES`). Any `ValueError` raised here is caught in
-`ChessTournament.main()` and surfaced as `Error: ...`.
+`render/style.STYLES`), and `mode` (uppercased, validated against `MODES`).
+Any `ValueError` raised here is caught in `ChessTournament.main()` and
+surfaced as `Error: ...`.
+
+### Tournament modes (`ChessTournament.py`, `standings.py`)
+
+`meta.mode` is `"ORDERED"` (default) or `"SIMULTANEOUS"` — see README's
+"Tournament modes" for the user-facing behavior. Implementation-wise:
+
+- `cmd_init` branches on `meta.mode`: `SIMULTANEOUS` schedules every round's
+  pairings upfront (`generate_pairings` for `1..total_rounds`) and writes
+  zero-score `Standing`s in starting-list order (not sorted — sorting by
+  points on an all-zero tally would reorder alphabetically instead) to every
+  `round_N_standings` plus `current_standings`. `ORDERED` is unchanged:
+  round 1 pairings only.
+- `cmd_round` dispatches to `_cmd_round_ordered` (unchanged, requires
+  `--round`) or `_cmd_round_simultaneous` (`--round` unused/not required).
+  `_cmd_round_simultaneous` loops `1..total_rounds` every time, re-rendering
+  each round's `.txt` from its current `.csv` (via `_rerender_pairings_txt`,
+  which — unlike `_write_pairings` — never regenerates pairings) and
+  recomputing that round's cumulative standings with
+  `compute_standings(..., allow_missing=True)`. After the loop it checks
+  completeness by calling `compute_standings(..., allow_missing=False)` on
+  the last round and catching `ValueError`: if it raises, some game is still
+  blank → write `current_standings`; if it doesn't raise → write
+  `final_standings` (with medals) instead. Any *invalid* (non-blank,
+  non-`1`/`2`/`0`) result always raises regardless of `allow_missing`, so
+  data-entry mistakes surface immediately in either mode.
+- `standings.compute_standings(..., allow_missing=False)` (the default) is
+  unchanged for `ORDERED` mode: a blank result is an error. Passing
+  `allow_missing=True` treats a blank result as "not played yet" (skipped,
+  not tallied, not an error) — this is what lets `SIMULTANEOUS` mode
+  recompute standings from a partially-filled schedule.
+- `render_current_standings` (`render/templates.py`) is `_render_ranking_page`
+  with title `"CURRENT STANDINGS"` and `show_medals=False` — structurally
+  identical to `render_round_standings`, just a different title/no round
+  number, used only by `SIMULTANEOUS` mode.
 
 ### Graphics style system (`render/style.py`, `render/page.py`)
 

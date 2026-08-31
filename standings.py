@@ -7,7 +7,7 @@ def points_for(wins, draws, losses, meta):
     return wins * meta.win_points + draws * meta.draw_points + losses * meta.loss_points
 
 
-def compute_standings(players, tournament_dir, through_round, meta):
+def compute_standings(players, tournament_dir, through_round, meta, allow_missing=False):
     tally = {p.name: {"wins": 0, "draws": 0, "losses": 0} for p in players}
     errors = []
 
@@ -17,7 +17,8 @@ def compute_standings(players, tournament_dir, through_round, meta):
             game = f"{path.name}: {pairing.player1} vs {pairing.player2}"
             result = pairing.result
             if not result:
-                errors.append(f"{game}: missing result")
+                if not allow_missing:
+                    errors.append(f"{game}: missing result")
             elif result == WHITE_WINS:
                 tally[pairing.player1]["wins"] += 1
                 tally[pairing.player2]["losses"] += 1

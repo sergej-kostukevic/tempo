@@ -28,6 +28,7 @@ name: Prague Masters, 9th edition   # optional, shown at the top of every page
 format: Round Robin                 # required (case/spacing-insensitive, see below)
 organizer: Prague Chess Club        # required
 graphics: BOX_DRAWING_LIGHT         # optional, defaults to SQL — see "Graphics styles"
+mode: ORDERED                       # optional, defaults to ORDERED — see "Tournament modes"
 win_points: 1                       # optional, defaults to 1
 draw_points: 0.5                    # optional, defaults to 0.5
 loss_points: 0                      # optional, defaults to 0
@@ -49,32 +50,18 @@ Jose Raul Capablanca
 ## Running a tournament
 
 ```bash
-# Generate the starting list and round 1 pairings
 python3 ChessTournament.py --tournament <name> --command init
-
-# After round N's games are played, fill in results in round_N_pairings.csv
-# (see "Recording results" below), then advance:
-python3 ChessTournament.py --tournament <name> --command round --round <N>
+python3 ChessTournament.py --tournament <name> --command round [--round <N>]
 ```
 
-`init` writes:
-- `starting_list.csv` / `.txt` — the player list
-- `round_1_pairings.csv` / `.txt` — round 1's pairings, results blank
-
-`round --round N` reads the results you filled into `round_N_pairings.csv`,
-then writes:
-- `round_N_pairings.txt` — re-rendered with the results filled in
-- `round_N_standings.csv` / `.txt` — standings after round N
-- if round N was the last round: `final_standings.csv` / `.txt` (with medals)
-- otherwise: `round_{N+1}_pairings.csv` / `.txt` for the next round
-
-The number of rounds is derived automatically from the player count (a
-single round-robin: everyone plays everyone once, with a bye round added
-for odd player counts).
+What `init` and `round` do depends on the tournament's `mode` — see
+"Tournament modes" below. In both modes, the number of rounds is derived
+automatically from the player count (a single round-robin: everyone plays
+everyone once, with a bye round added for odd player counts).
 
 ### Recording results
 
-Open `round_N_pairings.csv` and fill in the third column for each game:
+Open a `round_N_pairings.csv` and fill in the third column for each game:
 
 | Code | Meaning    |
 |------|------------|
@@ -87,10 +74,72 @@ Emanuel Lasker, Jose Raul Capablanca, 1
 Wilhelm Steinitz, Alexander Alekhine, 0
 ```
 
-Every game must have a result before you run `round` for that round — a
-missing or invalid code raises an error listing exactly which games need
-attention. The rendered `.txt` shows results in chess notation (`1-0`,
-`0-1`, `½-½`); the `.csv` always keeps the raw `1`/`2`/`0` codes.
+The rendered `.txt` shows results in chess notation (`1-0`, `0-1`, `½-½`);
+the `.csv` always keeps the raw `1`/`2`/`0` codes. An invalid (non-blank,
+non-`1`/`2`/`0`) code always raises an error naming the game; a *missing*
+code is an error in `ORDERED` mode but is simply "not played yet" in
+`SIMULTANEOUS` mode.
+
+## Tournament modes
+
+Set `mode:` in `tournament.yaml` (case-insensitive) to control how `init`
+and `round` behave.
+
+### `ORDERED` (default)
+
+Rounds are played and recorded one at a time, in order.
+
+```bash
+# Generate the starting list and round 1 pairings
+python3 ChessTournament.py --tournament <name> --command init
+
+# After round N's games are played, fill in results in round_N_pairings.csv,
+# then advance:
+python3 ChessTournament.py --tournament <name> --command round --round <N>
+```
+
+`init` writes:
+- `starting_list.csv` / `.txt` — the player list
+- `round_1_pairings.csv` / `.txt` — round 1's pairings, results blank
+
+`round --round N` requires every game in `round_N_pairings.csv` to already
+have a result, then writes:
+- `round_N_pairings.txt` — re-rendered with the results filled in
+- `round_N_standings.csv` / `.txt` — standings after round N
+- if round N was the last round: `final_standings.csv` / `.txt` (with medals)
+- otherwise: `round_{N+1}_pairings.csv` / `.txt` for the next round
+
+### `SIMULTANEOUS`
+
+Every round's pairings are scheduled upfront, and players report results
+whenever they play — in any round, in any order, at their own pace (handy
+when a group meets casually rather than playing strict, round-by-round
+sessions).
+
+```bash
+# Generate the starting list and every round's pairings at once
+python3 ChessTournament.py --tournament <name> --command init
+
+# Whenever any games have been played, fill in their results in the
+# matching round_N_pairings.csv (any round, any number of games), then:
+python3 ChessTournament.py --tournament <name> --command round
+```
+
+`init` writes:
+- `starting_list.csv` / `.txt` — the player list
+- `round_N_pairings.csv` / `.txt` for **every** round — results blank
+- `round_N_standings.csv` / `.txt` for every round — all players listed in
+  starting-list order with a 0-0-0 record (no medals)
+- `current_standings.csv` / `.txt` — same as above; this is the running
+  "how things stand right now" page until the tournament is complete
+
+`round` (no `--round` needed) re-renders every round's `.txt` from whatever
+results are currently in its `.csv`, recomputing every round's standings
+from scratch, then either:
+- if every game in every round now has a result: writes
+  `final_standings.csv` / `.txt` (with medals), or
+- otherwise: updates `current_standings.csv` / `.txt` with the standings so
+  far (no medals).
 
 ## Graphics styles
 

@@ -5,15 +5,17 @@ from pathlib import Path
 from model.csv_model import read_csv_rows, write_csv_rows
 from model.pairing import Pairing
 from model.player import Player
+from model.standing import Standing
 from model.tournament_meta import TournamentMeta
 from pairings import generate_pairings, total_rounds
 from render.templates import (
+    render_current_standings,
     render_final_standings_from_standings,
     render_pairings,
     render_round_standings,
     render_starting_list,
 )
-from standings import compute_standings
+from standings import compute_standings, points_for
 
 DATA_DIR = Path(__file__).resolve().parent / "data"
 
@@ -25,6 +27,34 @@ def _write_pairings(tournament_dir, meta, round_no, pairings, player_count):
     (tournament_dir / f"round_{round_no}_pairings.txt").write_text(table + "\n", encoding="utf-8")
 
 
+def _rerender_pairings_txt(tournament_dir, meta, round_no, player_count):
+    pairings = read_csv_rows(tournament_dir / f"round_{round_no}_pairings.csv", Pairing)
+    table = render_pairings(meta, round_no, pairings, player_count)
+    print(table)
+    (tournament_dir / f"round_{round_no}_pairings.txt").write_text(table + "\n", encoding="utf-8")
+
+
+def _write_round_standings(tournament_dir, meta, round_no, standings):
+    write_csv_rows(tournament_dir / f"round_{round_no}_standings.csv", standings)
+    table = render_round_standings(meta, round_no, standings)
+    print(table)
+    (tournament_dir / f"round_{round_no}_standings.txt").write_text(table + "\n", encoding="utf-8")
+
+
+def _write_final_standings(tournament_dir, meta, standings):
+    write_csv_rows(tournament_dir / "final_standings.csv", standings)
+    table = render_final_standings_from_standings(meta, standings)
+    print(table)
+    (tournament_dir / "final_standings.txt").write_text(table + "\n", encoding="utf-8")
+
+
+def _write_current_standings(tournament_dir, meta, standings):
+    write_csv_rows(tournament_dir / "current_standings.csv", standings)
+    table = render_current_standings(meta, standings)
+    print(table)
+    (tournament_dir / "current_standings.txt").write_text(table + "\n", encoding="utf-8")
+
+
 def cmd_init(tournament_dir, args):
     meta = TournamentMeta.from_yaml(tournament_dir / "tournament.yaml")
     players = read_csv_rows(tournament_dir / "starting_list.csv", Player)
@@ -33,45 +63,67 @@ def cmd_init(tournament_dir, args):
     print(starting_list_table)
     (tournament_dir / "starting_list.txt").write_text(starting_list_table + "\n", encoding="utf-8")
 
+    if meta.mode == "SIMULTANEOUS":
+        # Every round's pairings are known upfront in a round robin, so schedule
+        # them all now; players report results whenever they play, in any round.
+        zero_standings = [Standing(p.name, 0, 0, 0, points_for(0, 0, 0, meta)) for p in players]
+        for round_no in range(1, total_rounds(len(players)) + 1):
+            pairings = generate_pairings(players, round_no)
+            _write_pairings(tournament_dir, meta, round_no, pairings, len(players))
+            _write_round_standings(tournament_dir, meta, round_no, zero_standings)
+        _write_current_standings(tournament_dir, meta, zero_standings)
+        return
+
     pairings = generate_pairings(players, 1)
     _write_pairings(tournament_dir, meta, 1, pairings, len(players))
 
 
-def cmd_round(tournament_dir, args):
-    if args.round is None:
-        raise SystemExit("--round is required for the 'round' command")
-
-    meta = TournamentMeta.from_yaml(tournament_dir / "tournament.yaml")
-    players = read_csv_rows(tournament_dir / "starting_list.csv", Player)
-
-    standings = compute_standings(players, tournament_dir, args.round, meta)
+def _cmd_round_ordered(tournament_dir, meta, players, round_no):
+    standings = compute_standings(players, tournament_dir, round_no, meta)
 
     # The organizer fills results into round_{round}_pairings.csv by hand; re-render
     # its .txt announcement now that the results are in (not earlier rounds' pages).
-    played_pairings = read_csv_rows(tournament_dir / f"round_{args.round}_pairings.csv", Pairing)
-    played_table = render_pairings(meta, args.round, played_pairings, len(players))
-    print(played_table)
-    (tournament_dir / f"round_{args.round}_pairings.txt").write_text(
-        played_table + "\n", encoding="utf-8"
-    )
+    _rerender_pairings_txt(tournament_dir, meta, round_no, len(players))
+    _write_round_standings(tournament_dir, meta, round_no, standings)
 
-    write_csv_rows(tournament_dir / f"round_{args.round}_standings.csv", standings)
-    standings_table = render_round_standings(meta, args.round, standings)
-    print(standings_table)
-    (tournament_dir / f"round_{args.round}_standings.txt").write_text(
-        standings_table + "\n", encoding="utf-8"
-    )
-
-    if args.round >= total_rounds(len(players)):
-        final_table = render_final_standings_from_standings(meta, standings)
-        print(final_table)
-        write_csv_rows(tournament_dir / "final_standings.csv", standings)
-        (tournament_dir / "final_standings.txt").write_text(final_table + "\n", encoding="utf-8")
+    if round_no >= total_rounds(len(players)):
+        _write_final_standings(tournament_dir, meta, standings)
         return
 
-    next_round = args.round + 1
+    next_round = round_no + 1
     pairings = generate_pairings(players, next_round)
     _write_pairings(tournament_dir, meta, next_round, pairings, len(players))
+
+
+def _cmd_round_simultaneous(tournament_dir, meta, players):
+    # All rounds' pairings already exist from init; players fill results into
+    # any round's .csv whenever they play, so recompute every round from scratch.
+    total = total_rounds(len(players))
+    standings = None
+    for round_no in range(1, total + 1):
+        _rerender_pairings_txt(tournament_dir, meta, round_no, len(players))
+        standings = compute_standings(players, tournament_dir, round_no, meta, allow_missing=True)
+        _write_round_standings(tournament_dir, meta, round_no, standings)
+
+    try:
+        compute_standings(players, tournament_dir, total, meta, allow_missing=False)
+    except ValueError:
+        _write_current_standings(tournament_dir, meta, standings)
+    else:
+        _write_final_standings(tournament_dir, meta, standings)
+
+
+def cmd_round(tournament_dir, args):
+    meta = TournamentMeta.from_yaml(tournament_dir / "tournament.yaml")
+    players = read_csv_rows(tournament_dir / "starting_list.csv", Player)
+
+    if meta.mode == "SIMULTANEOUS":
+        _cmd_round_simultaneous(tournament_dir, meta, players)
+        return
+
+    if args.round is None:
+        raise SystemExit("--round is required for the 'round' command")
+    _cmd_round_ordered(tournament_dir, meta, players, args.round)
 
 
 COMMANDS = {
@@ -84,7 +136,7 @@ def main():
     parser = argparse.ArgumentParser(description="Maintain a chess tournament.")
     parser.add_argument("--tournament", required=True, help="Tournament subdirectory under data/")
     parser.add_argument("--command", required=True, choices=sorted(COMMANDS), help="Command to run")
-    parser.add_argument("--round", type=int, help="Round number (required by the 'round' command)")
+    parser.add_argument("--round", type=int, help="Round number (required by 'round' in ORDERED mode)")
     args = parser.parse_args()
 
     tournament_dir = DATA_DIR / args.tournament

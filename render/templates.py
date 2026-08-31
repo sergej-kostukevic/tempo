@@ -94,3 +94,9 @@ def render_round_standings(meta, round_no, standings):
 
 def render_final_standings_from_standings(meta, standings):
     return render_final_standings(meta, _standing_ranking(standings))
+
+
+def render_current_standings(meta, standings):
+    # SIMULTANEOUS mode's running standings while games are still outstanding;
+    # no medals since the tournament isn't over yet.
+    return _render_ranking_page("CURRENT STANDINGS", meta, _standing_ranking(standings), show_medals=False)
