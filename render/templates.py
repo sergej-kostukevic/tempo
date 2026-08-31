@@ -28,6 +28,7 @@ def render_starting_list(meta, players):
         rows,
         header_lines=header_lines,
         footer_lines=footer_lines,
+        tournament_name=meta.name,
     )
 
 
@@ -41,6 +42,7 @@ def render_pairings(meta, round_no, pairings, player_count):
         rows,
         header_lines=header_lines,
         footer_lines=footer_lines,
+        tournament_name=meta.name,
     )
 
 
@@ -67,6 +69,7 @@ def _render_ranking_page(title, meta, ranking, show_medals):
         rows,
         header_lines=header_lines,
         footer_lines=footer_lines,
+        tournament_name=meta.name,
     )
 
 

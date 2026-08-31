@@ -4,7 +4,7 @@ from render.table import boxed, display_width, hline, row, table_width, widen_ev
 # blocks, the data table, and optional footer blocks.
 
 
-def render_page(title, headers, rows, header_lines=None, footer_lines=None):
+def render_page(title, headers, rows, header_lines=None, footer_lines=None, tournament_name=None):
     header_lines = header_lines or []
     footer_lines = footer_lines or []
 
@@ -18,11 +18,16 @@ def render_page(title, headers, rows, header_lines=None, footer_lines=None):
     width = max(
         table_width(widths),
         display_width(title) + 4,
+        display_width(tournament_name or "") + 4,
         *(display_width(line) + 4 for line in header_lines + footer_lines),
     )
     widths = widen_evenly(widths, width)
 
-    lines = ["=" * width, f"|{title.center(width - 2)}|", "=" * width]
+    lines = ["=" * width]
+    if tournament_name:
+        lines.append(f"|{tournament_name.center(width - 2)}|")
+    lines.append(f"|{title.center(width - 2)}|")
+    lines.append("=" * width)
     for line in header_lines:
         lines.append(boxed(line, width))
     lines.append(hline(widths))

@@ -8,6 +8,7 @@ import yaml
 class TournamentMeta:
     format: str
     organizer: str
+    name: str = ""
     # Points awarded per game outcome. Defaults are standard chess scoring;
     # override in tournament.yaml for other schemes, e.g. Norway Chess uses
     # win_points: 3, draw_points: 1, loss_points: 0.
