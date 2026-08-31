@@ -1,0 +1,131 @@
+# Chess Tournament
+
+A small local CLI for running a round-robin chess tournament: it schedules
+rounds, collects results, computes standings, and renders everything as
+plain-text `.txt` pages you can print or paste, alongside machine-readable
+`.csv` files.
+
+Everything is local — no server, no database, no accounts. Each tournament
+lives in its own folder under `data/`.
+
+## Requirements
+
+- Python 3
+- `PyYAML` (see `requirements.txt`)
+
+```bash
+pip install -r requirements.txt
+```
+
+## Setting up a tournament
+
+Create a folder under `data/<tournament_name>/` with two files:
+
+**`tournament.yaml`**
+
+```yaml
+name: Prague Masters, 9th edition   # optional, shown at the top of every page
+format: Round Robin                 # required (case/spacing-insensitive, see below)
+organizer: Prague Chess Club        # required
+graphics: BOX_DRAWING_LIGHT         # optional, defaults to SQL — see "Graphics styles"
+win_points: 1                       # optional, defaults to 1
+draw_points: 0.5                    # optional, defaults to 0.5
+loss_points: 0                      # optional, defaults to 0
+```
+
+Only `format` and `organizer` are required. `format` accepts any spelling/
+casing of "round robin" (`Round Robin`, `round-robin`, `round_robin`, ...)
+and is always displayed as `Round-robin`.
+
+**`starting_list.csv`** — one player per line, name first. A second column
+is optional and shown as a "Note" in `starting_list.txt` (handy for an email
+address, club, or rating):
+
+```
+Emanuel Lasker, emanuel.lasker@lichess.org
+Jose Raul Capablanca
+```
+
+## Running a tournament
+
+```bash
+# Generate the starting list and round 1 pairings
+python3 ChessTournament.py --tournament <name> --command init
+
+# After round N's games are played, fill in results in round_N_pairings.csv
+# (see "Recording results" below), then advance:
+python3 ChessTournament.py --tournament <name> --command round --round <N>
+```
+
+`init` writes:
+- `starting_list.csv` / `.txt` — the player list
+- `round_1_pairings.csv` / `.txt` — round 1's pairings, results blank
+
+`round --round N` reads the results you filled into `round_N_pairings.csv`,
+then writes:
+- `round_N_pairings.txt` — re-rendered with the results filled in
+- `round_N_standings.csv` / `.txt` — standings after round N
+- if round N was the last round: `final_standings.csv` / `.txt` (with medals)
+- otherwise: `round_{N+1}_pairings.csv` / `.txt` for the next round
+
+The number of rounds is derived automatically from the player count (a
+single round-robin: everyone plays everyone once, with a bye round added
+for odd player counts).
+
+### Recording results
+
+Open `round_N_pairings.csv` and fill in the third column for each game:
+
+| Code | Meaning    |
+|------|------------|
+| `1`  | White wins |
+| `2`  | Black wins |
+| `0`  | Draw       |
+
+```
+Emanuel Lasker, Jose Raul Capablanca, 1
+Wilhelm Steinitz, Alexander Alekhine, 0
+```
+
+Every game must have a result before you run `round` for that round — a
+missing or invalid code raises an error listing exactly which games need
+attention. The rendered `.txt` shows results in chess notation (`1-0`,
+`0-1`, `½-½`); the `.csv` always keeps the raw `1`/`2`/`0` codes.
+
+## Graphics styles
+
+Set `graphics:` in `tournament.yaml` to change how every `.txt` page is
+drawn. Values are case-insensitive.
+
+| Value | Look |
+|-------|------|
+| `SQL` (default) | Classic ASCII table: `+---+`, `\|`, `=` |
+| `BOX_DRAWING_LIGHT` | Thin Unicode box-drawing throughout |
+| `BOX_DRAWING_HEAVY` | Thick Unicode box-drawing throughout |
+| `BOX_DRAWING_DOUBLE` | Double-line Unicode box-drawing throughout |
+| `BOX_DRAWING_DOUBLE_FRAME` | Double-line outer frame, light table inside |
+| `BOX_DRAWING_DOUBLE_FRAME_SOLID` | Same, but the double side walls run unbroken past the table |
+| `BOX_DRAWING_HEAVY_FRAME` | Heavy outer frame, light table inside |
+| `BOX_DRAWING_HEAVY_FRAME_SOLID` | Same, but the heavy side walls run unbroken past the table |
+
+## Project layout
+
+```
+ChessTournament.py       CLI entry point (init / round commands)
+pairings.py              Round-robin scheduling
+standings.py             Score tallying from played rounds
+model/                   Dataclasses + generic CSV (de)serialization, tournament.yaml loading
+render/                  .txt page rendering (layout, box-drawing styles, page templates)
+data/<tournament>/       Per-tournament input + generated output (not version-controlled)
+```
+
+`ranking.py` / `ChessTournament.sh` are an earlier standalone prototype
+(predating the `init`/`round` commands) kept for reference; the CLI above
+is the current tool.
+
+## Notes
+
+- `data/` is git-ignored — tournament files are local-only, never committed.
+- Only application code under version control; there is no automated test
+  suite — verify changes by running the CLI against a scratch tournament
+  directory under `data/`.
