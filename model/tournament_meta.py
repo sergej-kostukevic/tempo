@@ -17,11 +17,16 @@ def _normalize_format(value):
     return FORMAT_DISPLAY_NAMES.get(key, value)
 
 
+# Output graphics styles supported by render/style.py.
+GRAPHICS_STYLES = {"SQL", "BOX_DRAWING"}
+
+
 @dataclass
 class TournamentMeta:
     format: str
     organizer: str
     name: str = ""
+    graphics: str = "SQL"
     # Points awarded per game outcome. Defaults are standard chess scoring;
     # override in tournament.yaml for other schemes, e.g. Norway Chess uses
     # win_points: 3, draw_points: 1, loss_points: 0.
@@ -31,6 +36,11 @@ class TournamentMeta:
 
     def __post_init__(self):
         self.format = _normalize_format(self.format)
+        self.graphics = self.graphics.strip().upper()
+        if self.graphics not in GRAPHICS_STYLES:
+            raise ValueError(
+                f"Unknown graphics style: {self.graphics!r}. Expected one of: {', '.join(sorted(GRAPHICS_STYLES))}"
+            )
 
     @classmethod
     def from_yaml(cls, path):

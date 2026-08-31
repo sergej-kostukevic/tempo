@@ -23,9 +23,9 @@ def hline(widths, left="+", mid="+", right="+", fill="-"):
     return left + mid.join(fill * (w + 2) for w in widths) + right
 
 
-def row(cells, widths):
+def row(cells, widths, vertical="|"):
     parts = [f" {pad(c, w)} " for c, w in zip(cells, widths)]
-    return "|" + "|".join(parts) + "|"
+    return vertical + vertical.join(parts) + vertical
 
 
 def table_width(widths):
@@ -41,5 +41,5 @@ def widen_evenly(widths, target_width):
     return [w + share + (1 if i < remainder else 0) for i, w in enumerate(widths)]
 
 
-def boxed(text, width):
-    return "|" + pad(f" {text}", width - 2) + "|"
+def boxed(text, width, vertical="|"):
+    return vertical + pad(f" {text}", width - 2) + vertical

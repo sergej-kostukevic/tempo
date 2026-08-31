@@ -1,5 +1,6 @@
 from model.pairing import BLACK_WINS, DRAW, WHITE_WINS
 from render.page import render_page
+from render.style import STYLES
 
 MEDALS = ["🥇", "🥈", "🥉"]
 
@@ -29,6 +30,7 @@ def render_starting_list(meta, players):
         header_lines=header_lines,
         footer_lines=footer_lines,
         tournament_name=meta.name,
+        style=STYLES[meta.graphics],
     )
 
 
@@ -43,6 +45,7 @@ def render_pairings(meta, round_no, pairings, player_count):
         header_lines=header_lines,
         footer_lines=footer_lines,
         tournament_name=meta.name,
+        style=STYLES[meta.graphics],
     )
 
 
@@ -70,6 +73,7 @@ def _render_ranking_page(title, meta, ranking, show_medals):
         header_lines=header_lines,
         footer_lines=footer_lines,
         tournament_name=meta.name,
+        style=STYLES[meta.graphics],
     )
 
 
