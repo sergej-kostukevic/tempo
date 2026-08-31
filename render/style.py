@@ -96,20 +96,29 @@ class GraphicsStyle:
     frame: LineWeight
     # Weight used for the table itself: its borders and column dividers.
     table: LineWeight
-    # Glyphs for the corners where the table's top/bottom border meets a
+    # Glyphs for the corners where the table's top/mid/bottom borders meet a
     # differently-weighted frame side (e.g. a heavy frame closing over a
     # light table). Default to the table's own tee glyphs, which is correct
     # whenever frame and table share the same weight.
     table_top_left: str = None
     table_top_right: str = None
+    table_mid_left: str = None
+    table_mid_right: str = None
     table_bottom_left: str = None
     table_bottom_right: str = None
+    # Character used for the left/right edge of every table row (header and
+    # data). Defaults to the table's own vertical, but can be set to the
+    # frame's vertical to keep the outer side walls unbroken past the table.
+    table_row_outer: str = None
 
     def __post_init__(self):
         object.__setattr__(self, "table_top_left", self.table_top_left or self.table.tee_left)
         object.__setattr__(self, "table_top_right", self.table_top_right or self.table.tee_right)
+        object.__setattr__(self, "table_mid_left", self.table_mid_left or self.table.tee_left)
+        object.__setattr__(self, "table_mid_right", self.table_mid_right or self.table.tee_right)
         object.__setattr__(self, "table_bottom_left", self.table_bottom_left or self.table.tee_left)
         object.__setattr__(self, "table_bottom_right", self.table_bottom_right or self.table.tee_right)
+        object.__setattr__(self, "table_row_outer", self.table_row_outer or self.table.vertical)
 
 
 SQL = GraphicsStyle(frame=ASCII_FRAME, table=ASCII_TABLE)
@@ -117,6 +126,19 @@ BOX_DRAWING_LIGHT = GraphicsStyle(frame=LIGHT, table=LIGHT)
 BOX_DRAWING_HEAVY = GraphicsStyle(frame=HEAVY, table=HEAVY)
 BOX_DRAWING_DOUBLE = GraphicsStyle(frame=DOUBLE, table=DOUBLE)
 BOX_DRAWING_DOUBLE_FRAME = GraphicsStyle(frame=DOUBLE, table=LIGHT)
+# Like BOX_DRAWING_DOUBLE_FRAME, but the double side walls run unbroken past
+# the table instead of narrowing to the table's light vertical.
+BOX_DRAWING_DOUBLE_FRAME_SOLID = GraphicsStyle(
+    frame=DOUBLE,
+    table=LIGHT,
+    table_top_left="╟",
+    table_top_right="╢",
+    table_mid_left="╟",
+    table_mid_right="╢",
+    table_bottom_left="╟",
+    table_bottom_right="╢",
+    table_row_outer=DOUBLE.vertical,
+)
 BOX_DRAWING_HEAVY_FRAME = GraphicsStyle(
     frame=HEAVY,
     table=LIGHT,
@@ -125,6 +147,19 @@ BOX_DRAWING_HEAVY_FRAME = GraphicsStyle(
     table_bottom_left="┟",
     table_bottom_right="┧",
 )
+# Like BOX_DRAWING_HEAVY_FRAME, but the heavy side walls run unbroken past
+# the table instead of narrowing to the table's light vertical.
+BOX_DRAWING_HEAVY_FRAME_SOLID = GraphicsStyle(
+    frame=HEAVY,
+    table=LIGHT,
+    table_top_left="┠",
+    table_top_right="┨",
+    table_mid_left="┠",
+    table_mid_right="┨",
+    table_bottom_left="┠",
+    table_bottom_right="┨",
+    table_row_outer=HEAVY.vertical,
+)
 
 STYLES = {
     "SQL": SQL,
@@ -132,5 +167,7 @@ STYLES = {
     "BOX_DRAWING_HEAVY": BOX_DRAWING_HEAVY,
     "BOX_DRAWING_DOUBLE": BOX_DRAWING_DOUBLE,
     "BOX_DRAWING_DOUBLE_FRAME": BOX_DRAWING_DOUBLE_FRAME,
+    "BOX_DRAWING_DOUBLE_FRAME_SOLID": BOX_DRAWING_DOUBLE_FRAME_SOLID,
     "BOX_DRAWING_HEAVY_FRAME": BOX_DRAWING_HEAVY_FRAME,
+    "BOX_DRAWING_HEAVY_FRAME_SOLID": BOX_DRAWING_HEAVY_FRAME_SOLID,
 }

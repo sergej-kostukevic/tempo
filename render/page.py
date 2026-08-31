@@ -35,10 +35,10 @@ def render_page(title, headers, rows, header_lines=None, footer_lines=None, tour
     for line in header_lines:
         lines.append(boxed(line, width, f.vertical))
     lines.append(hline(widths, style.table_top_left, t.tee_down, style.table_top_right, t.horizontal))
-    lines.append(row(headers, widths, t.vertical))
-    lines.append(hline(widths, t.tee_left, t.cross, t.tee_right, t.horizontal))
+    lines.append(row(headers, widths, t.vertical, style.table_row_outer))
+    lines.append(hline(widths, style.table_mid_left, t.cross, style.table_mid_right, t.horizontal))
     for r in rows:
-        lines.append(row(r, widths, t.vertical))
+        lines.append(row(r, widths, t.vertical, style.table_row_outer))
     lines.append(hline(widths, style.table_bottom_left, t.tee_up, style.table_bottom_right, t.horizontal))
     for line in footer_lines:
         lines.append(boxed(line, width, f.vertical))

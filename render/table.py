@@ -23,9 +23,10 @@ def hline(widths, left="+", mid="+", right="+", fill="-"):
     return left + mid.join(fill * (w + 2) for w in widths) + right
 
 
-def row(cells, widths, vertical="|"):
+def row(cells, widths, vertical="|", outer=None):
+    outer = outer or vertical
     parts = [f" {pad(c, w)} " for c, w in zip(cells, widths)]
-    return vertical + vertical.join(parts) + vertical
+    return outer + vertical.join(parts) + outer
 
 
 def table_width(widths):
