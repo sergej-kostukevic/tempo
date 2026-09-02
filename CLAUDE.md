@@ -19,6 +19,9 @@ guidance for Claude Code sessions.
 - `data/` is git-ignored (see `.gitignore`) — all tournament data
   (`tournament.yaml`, `*.csv`, `*.txt`) is local-only scratch/test content,
   never tracked. Only the Python application code is version-controlled.
+- Within a tournament directory, `.csv` files (and `tournament.yaml`) are
+  the only files ever read back by the tool; `.txt` reports are one-way
+  rendered output and live under `reports/txt/` — see "File layout" below.
 - There is no automated test suite. Verify changes by running the CLI
   against a scratch tournament directory under `data/` (e.g.
   `data/test_tournament_1`, which has a full 5-round history already played
@@ -29,7 +32,7 @@ guidance for Claude Code sessions.
 
 ```
 ChessTournament.py   CLI entry point: argparse, "init" and "round" commands
-pairings.py          Round-robin seat rotation (generate_pairings, total_rounds)
+pairings.py          Round-robin seat rotation + color balancing (generate_pairings, total_rounds)
 standings.py         Tallies wins/draws/losses from played rounds -> Standing
 ranking.py           Legacy standalone prototype (pre-init/round), kept for reference only
 model/
@@ -49,7 +52,17 @@ Data flow for one round: `ChessTournament.py` calls `pairings.py` to
 schedule, writes `round_N_pairings.csv` (results blank), the organizer edits
 that CSV by hand, then `standings.py` reads all played rounds' CSVs to
 compute the running `Standing` per player, and `render/templates.py` turns
-all of it into `.txt` pages via `render/page.py`.
+all of it into `.txt` pages via `render/page.py`, written out through
+`ChessTournament._write_report()`.
+
+### File layout (`ChessTournament._write_report()`)
+
+Every `.csv` write (`write_csv_rows`, called directly) stays flat under
+`data/<tournament>/` since the tool reads those back. Every `.txt` write
+goes through `_write_report(tournament_dir, filename, table)`, which
+`print()`s the table and writes it under `data/<tournament>/reports/txt/`
+(creating the directory if needed) — never at the tournament root. When
+adding a new rendered page, write it through `_write_report`, not directly.
 
 ### CSV model (`model/csv_model.py`)
 
@@ -104,6 +117,39 @@ surfaced as `Error: ...`.
   with title `"CURRENT STANDINGS"` and `show_medals=False` — structurally
   identical to `render_round_standings`, just a different title/no round
   number, used only by `SIMULTANEOUS` mode.
+
+### Pairing schedule and color balance (`pairings.py`)
+
+`_seats()`/`_round_matchups()` decide *who plays whom* each round via the
+standard circle method (fix one player, rotate the rest; append a `_BYE`
+placeholder when the player count is odd and drop any pairing touching it).
+This is unrelated to color — `generate_pairings()` assigns White/Black
+separately via `_color_orientation()`, which is worth understanding before
+touching either:
+
+- Every player meets every other exactly once in a single round robin, so
+  White/Black can be decided for the *whole tournament* at once, independent
+  of which round a game falls in — it only has to be consistent per pair.
+- Treat the player set as a complete graph (one edge per pair) and orient
+  every edge (White = tail, Black = head) along an Eulerian circuit
+  (`_eulerian_orientation()`, iterative Hierholzer's algorithm). An Eulerian
+  circuit exists exactly when the graph is connected and every vertex has
+  even degree, and orienting along it makes out-degree equal in-degree at
+  every vertex — i.e. equal White/Black counts.
+- Each player's degree is `n - 1` (games against everyone else). For an odd
+  player count that's even, so the plain complete graph is already Eulerian
+  and every player gets an exact 50/50 split. For an even player count it's
+  odd, so a virtual vertex connected to every player is added first (making
+  every real vertex's degree even) and its edges are dropped from the result
+  afterward — this gives every player the best possible ±1 split, never
+  worse, which is provably optimal (nobody can be perfectly split when they
+  play an odd number of games).
+- This replaced an earlier version that picked color by seat position, which
+  gave the schedule's never-rotating fixed player every White game — and
+  then a round-by-round greedy balance, which merely happened to get lucky
+  on small examples; neither was provably correct. If you touch this again,
+  verify with a White/Black tally across a full schedule (see prior commits'
+  test snippets), not just a visual skim of one round.
 
 ### Graphics style system (`render/style.py`, `render/page.py`)
 

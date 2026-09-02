@@ -20,39 +20,44 @@ from standings import compute_standings, points_for
 DATA_DIR = Path(__file__).resolve().parent / "data"
 
 
+def _write_report(tournament_dir, filename, table):
+    # .txt reports are pure rendered output, never read back by this tool
+    # (only the .csv files are), so they live apart from the tournament's
+    # working data under reports/txt/.
+    print(table)
+    reports_dir = tournament_dir / "reports" / "txt"
+    reports_dir.mkdir(parents=True, exist_ok=True)
+    (reports_dir / filename).write_text(table + "\n", encoding="utf-8")
+
+
 def _write_pairings(tournament_dir, meta, round_no, pairings, player_count):
     write_csv_rows(tournament_dir / f"round_{round_no}_pairings.csv", pairings)
     table = render_pairings(meta, round_no, pairings, player_count)
-    print(table)
-    (tournament_dir / f"round_{round_no}_pairings.txt").write_text(table + "\n", encoding="utf-8")
+    _write_report(tournament_dir, f"round_{round_no}_pairings.txt", table)
 
 
 def _rerender_pairings_txt(tournament_dir, meta, round_no, player_count):
     pairings = read_csv_rows(tournament_dir / f"round_{round_no}_pairings.csv", Pairing)
     table = render_pairings(meta, round_no, pairings, player_count)
-    print(table)
-    (tournament_dir / f"round_{round_no}_pairings.txt").write_text(table + "\n", encoding="utf-8")
+    _write_report(tournament_dir, f"round_{round_no}_pairings.txt", table)
 
 
 def _write_round_standings(tournament_dir, meta, round_no, standings):
     write_csv_rows(tournament_dir / f"round_{round_no}_standings.csv", standings)
     table = render_round_standings(meta, round_no, standings)
-    print(table)
-    (tournament_dir / f"round_{round_no}_standings.txt").write_text(table + "\n", encoding="utf-8")
+    _write_report(tournament_dir, f"round_{round_no}_standings.txt", table)
 
 
 def _write_final_standings(tournament_dir, meta, standings):
     write_csv_rows(tournament_dir / "final_standings.csv", standings)
     table = render_final_standings_from_standings(meta, standings)
-    print(table)
-    (tournament_dir / "final_standings.txt").write_text(table + "\n", encoding="utf-8")
+    _write_report(tournament_dir, "final_standings.txt", table)
 
 
 def _write_current_standings(tournament_dir, meta, standings):
     write_csv_rows(tournament_dir / "current_standings.csv", standings)
     table = render_current_standings(meta, standings)
-    print(table)
-    (tournament_dir / "current_standings.txt").write_text(table + "\n", encoding="utf-8")
+    _write_report(tournament_dir, "current_standings.txt", table)
 
 
 def cmd_init(tournament_dir, args):
@@ -60,8 +65,7 @@ def cmd_init(tournament_dir, args):
     players = read_csv_rows(tournament_dir / "starting_list.csv", Player)
 
     starting_list_table = render_starting_list(meta, players)
-    print(starting_list_table)
-    (tournament_dir / "starting_list.txt").write_text(starting_list_table + "\n", encoding="utf-8")
+    _write_report(tournament_dir, "starting_list.txt", starting_list_table)
 
     if meta.mode == "SIMULTANEOUS":
         # Every round's pairings are known upfront in a round robin, so schedule

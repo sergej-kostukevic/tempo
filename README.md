@@ -6,7 +6,20 @@ plain-text `.txt` pages you can print or paste, alongside machine-readable
 `.csv` files.
 
 Everything is local — no server, no database, no accounts. Each tournament
-lives in its own folder under `data/`.
+lives in its own folder under `data/`, laid out as:
+
+```
+data/<tournament>/
+  tournament.yaml               # config (see below)
+  starting_list.csv             # input: the player list
+  round_N_pairings.csv          # working data: pairings + results you fill in
+  round_N_standings.csv         # derived data: standings, written by the tool
+  final_standings.csv           # derived data: final standings, written by the tool
+  reports/txt/*.txt             # rendered output — never read back by the tool
+```
+
+Only the `.csv` files (and `tournament.yaml`) are ever read back by the
+tool; every `.txt` under `reports/txt/` is one-way rendered output.
 
 ## Requirements
 
@@ -166,6 +179,7 @@ standings.py             Score tallying from played rounds
 model/                   Dataclasses + generic CSV (de)serialization, tournament.yaml loading
 render/                  .txt page rendering (layout, box-drawing styles, page templates)
 data/<tournament>/       Per-tournament input + generated output (not version-controlled)
+data/<tournament>/reports/txt/  Rendered .txt reports (see layout above)
 ```
 
 `ranking.py` / `ChessTournament.sh` are an earlier standalone prototype
