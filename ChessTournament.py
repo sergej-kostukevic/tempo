@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 import argparse
+import dataclasses
 from pathlib import Path
 
 from model.csv_model import read_csv_rows, write_csv_rows
@@ -8,6 +9,7 @@ from model.player import Player
 from model.standing import Standing
 from model.tournament_meta import TournamentMeta
 from pairings import generate_pairings, total_rounds
+from render.style import STYLES
 from render.templates import (
     render_current_standings,
     render_final_standings_from_standings,
@@ -60,12 +62,45 @@ def _write_current_standings(tournament_dir, meta, standings):
     _write_report(tournament_dir, "current_standings.txt", table)
 
 
+def _write_preview(tournament_dir, meta, filename, render_with):
+    # One file per page, containing every graphics style back to back
+    # (labeled with its name) so they can all be compared at a glance.
+    sections = [f"{style_name}\n{render_with(dataclasses.replace(meta, graphics=style_name))}" for style_name in STYLES]
+    content = "\n\n".join(sections)
+    preview_dir = tournament_dir / "reports" / "txt" / "preview"
+    preview_dir.mkdir(parents=True, exist_ok=True)
+    (preview_dir / filename).write_text(content + "\n", encoding="utf-8")
+    print(f"Wrote {preview_dir / filename}")
+
+
+def _write_graphics_preview(tournament_dir, meta, players):
+    pairings = generate_pairings(players, 1)
+    zero_standings = [Standing(p.name, 0, 0, 0, points_for(0, 0, 0, meta)) for p in players]
+
+    _write_preview(tournament_dir, meta, "starting_list_preview.txt", lambda m: render_starting_list(m, players))
+    _write_preview(
+        tournament_dir,
+        meta,
+        "round_1_pairings_preview.txt",
+        lambda m: render_pairings(m, 1, pairings, len(players)),
+    )
+    _write_preview(
+        tournament_dir,
+        meta,
+        "round_1_standings_preview.txt",
+        lambda m: render_round_standings(m, 1, zero_standings),
+    )
+
+
 def cmd_init(tournament_dir, args):
     meta = TournamentMeta.from_yaml(tournament_dir / "tournament.yaml")
     players = read_csv_rows(tournament_dir / "starting_list.csv", Player)
 
     starting_list_table = render_starting_list(meta, players)
     _write_report(tournament_dir, "starting_list.txt", starting_list_table)
+
+    if args.with_graphics_preview:
+        _write_graphics_preview(tournament_dir, meta, players)
 
     if meta.mode == "SIMULTANEOUS":
         # Every round's pairings are known upfront in a round robin, so schedule
@@ -141,6 +176,11 @@ def main():
     parser.add_argument("--tournament", required=True, help="Tournament subdirectory under data/")
     parser.add_argument("--command", required=True, choices=sorted(COMMANDS), help="Command to run")
     parser.add_argument("--round", type=int, help="Round number (required by 'round' in ORDERED mode)")
+    parser.add_argument(
+        "--with-graphics-preview",
+        action="store_true",
+        help="With 'init': also write every graphics style side by side under reports/txt/preview/",
+    )
     args = parser.parse_args()
 
     tournament_dir = DATA_DIR / args.tournament

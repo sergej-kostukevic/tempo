@@ -170,6 +170,19 @@ drawn. Values are case-insensitive.
 | `BOX_DRAWING_HEAVY_FRAME` | Heavy outer frame, light table inside |
 | `BOX_DRAWING_HEAVY_FRAME_SOLID` | Same, but the heavy side walls run unbroken past the table |
 
+Not sure which to pick? Add `--with-graphics-preview` to `init`:
+
+```bash
+python3 ChessTournament.py --tournament <name> --command init --with-graphics-preview
+```
+
+This writes every style, one after another (each labeled with its name),
+into `reports/txt/preview/starting_list_preview.txt`,
+`round_1_pairings_preview.txt`, and `round_1_standings_preview.txt` (the
+standings preview always shows an all-zero, starting-list-ordered table,
+regardless of `mode`) — so you can compare them all at once and pick one
+for `graphics:`. Ignored by the `round` command.
+
 ## Project layout
 
 ```

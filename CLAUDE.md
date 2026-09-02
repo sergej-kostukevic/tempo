@@ -192,6 +192,13 @@ before adding another style.
   (not just a 1-row table) so top/mid/bottom and left/right junctions all
   get exercised, and diff against any hand-drawn sample the user provides
   (`diff` byte-for-byte, not eyeballing).
+- `ChessTournament.py --command init --with-graphics-preview` writes every
+  style from `render/style.STYLES`, labeled, into
+  `reports/txt/preview/{starting_list,round_1_pairings,round_1_standings}_preview.txt`
+  — the quickest way to eyeball a new style against all the others
+  (`_write_preview()` builds each variant via `dataclasses.replace(meta,
+  graphics=style_name)`, so adding a style to `STYLES` is picked up
+  automatically, no changes needed there).
 
 ### Rendering (`render/templates.py`, `render/page.py`, `render/table.py`)
 
