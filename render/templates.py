@@ -53,17 +53,26 @@ def format_points(points):
     return f"{points:g}"
 
 
-def _place(i, show_medals):
+def _place(rank, show_medals):
     if not show_medals:
-        return ordinal(i + 1)
+        return ordinal(rank)
     # Non-medal places are padded to line up with the icon + space of medal rows.
-    return f"{MEDALS[i]} {ordinal(i + 1)}" if i < len(MEDALS) else f"   {ordinal(i + 1)}"
+    return f"{MEDALS[rank - 1]} {ordinal(rank)}" if rank <= len(MEDALS) else f"   {ordinal(rank)}"
 
 
 def _render_ranking_page(title, meta, ranking, show_medals):
     rows = []
+    prev_points = None
+    rank = 0
     for i, (name, score, points) in enumerate(ranking):
-        rows.append([_place(i, show_medals), name, score, format_points(points)])
+        if points != prev_points:
+            rank = i + 1
+            place = _place(rank, show_medals)
+        else:
+            # Tied with the row above: share the same place, blank cell instead of repeating it.
+            place = ""
+        prev_points = points
+        rows.append([place, name, score, format_points(points)])
     header_lines = [f"Format: {meta.format} | Players: {len(ranking)}"]
     footer_lines = [f"Organized by: {meta.organizer}"]
     return render_page(
