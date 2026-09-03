@@ -39,7 +39,7 @@ model/
   tournament_meta.py TournamentMeta dataclass, tournament.yaml loading/validation
   player.py          Player dataclass (name, optional note)
   pairing.py         Pairing dataclass + result codes (WHITE_WINS="1", BLACK_WINS="2", DRAW="0")
-  standing.py        Standing dataclass (name, wins, draws, losses, points)
+  standing.py        Standing dataclass (name, wins, draws, losses, points, place)
   csv_model.py       Generic dataclasses-based CSV reader/writer used by all models above
 render/
   page.py            render_page(): shared banner + table layout for every .txt page
@@ -80,7 +80,8 @@ validates required fields (no dataclass default) and rejects unknown YAML
 keys. `__post_init__` normalizes `format` (accepts any casing/spacing of
 "round robin", always displays `Round-robin`), `graphics` (uppercased,
 validated against `GRAPHICS_STYLES` — must be kept in sync with
-`render/style.STYLES`), and `mode` (uppercased, validated against `MODES`).
+`render/style.STYLES`), `mode` (uppercased, validated against `MODES`), and
+each entry of `tiebreaks` (uppercased, validated against `TIEBREAKS`).
 Any `ValueError` raised here is caught in `ChessTournament.main()` and
 surfaced as `Error: ...`.
 
@@ -117,6 +118,43 @@ surfaced as `Error: ...`.
   with title `"CURRENT STANDINGS"` and `show_medals=False` — structurally
   identical to `render_round_standings`, just a different title/no round
   number, used only by `SIMULTANEOUS` mode.
+
+### Tiebreaks and place (`standings.py`, `model/standing.py`)
+
+`Standing.place` is the resolved rank (1-based, skipping ranks the way
+standard competition ranking does — 1st, 2nd, 2nd, 4th) computed once by
+`compute_standings()`, not re-derived by the renderer. This is what lets
+`render/templates._render_ranking_page()` decide whether to blank a row's
+place cell purely by comparing `place` to the row above — it doesn't need
+to know anything about points or tiebreaks itself.
+
+- `compute_standings()` first buckets players into groups tied on `points`,
+  then runs each group through `_rank_groups()`, which recursively splits a
+  group using `meta.tiebreaks` in order: compute every member's score for
+  the first remaining criterion (`_tiebreak_score()`), bucket by score,
+  recurse into each bucket with the rest of the list. A group that runs out
+  of criteria (or `meta.tiebreaks` is empty) becomes one leaf, sorted by
+  name for a stable order. The leaves come back in final order; `place` is
+  1 + the number of players in every earlier leaf, assigned to every member
+  of a leaf alike (so a real unresolved tie still shares a place).
+- `_tiebreak_score()` implements exactly three criteria (`TIEBREAKS` in
+  `model/tournament_meta.py`): `WINS` (total wins), `WINS_AS_BLACK` (wins
+  while playing Black), and `WINS_VS_TIED` (wins against the other members
+  of *that* group — i.e. the group as it stands when this criterion runs,
+  which may already be smaller than the original points-tied group if an
+  earlier criterion in the list partially broke it). `WINS_VS_TIED` can
+  fail to fully resolve a group (e.g. a 3-cycle where A beat B, B beat C, C
+  beat A all have exactly 1 win vs the group) — that's expected; it just
+  falls through to the next criterion in the list, same as any other tie.
+- Both counters (`wins_as_black`, `head_to_head_wins`) are built in the same
+  pass over `round_N_pairings.csv` files that produces the win/draw/loss
+  tally, scoped to the same `through_round`/`allow_missing` semantics.
+- `Standing.place` is written to `round_N_standings.csv`/`final_standings.csv`
+  but never read back (only `starting_list.csv` and `round_N_pairings.csv`
+  are) — safe to extend `Standing` without any backward-compat read concern.
+- The zero-score `Standing`s `ChessTournament.py` builds directly for
+  `SIMULTANEOUS` init (bypassing `compute_standings()`) set `place=1`
+  explicitly: with no games played everyone is tied for 1st.
 
 ### Pairing schedule and color balance (`pairings.py`)
 

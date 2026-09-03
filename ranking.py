@@ -9,13 +9,19 @@ from standings import points_for
 
 def extract_ranking(csv_text, meta):
     ranking = []
+    prev_points = None
+    place = 0
     for line in csv_text.splitlines():
         line = line.strip()
         if not line:
             continue
         _start_no, name, score = (p.strip() for p in line.split(",", 2))
         wins, draws, losses = (int(v) for v in score.split("-"))
-        ranking.append((name, score, points_for(wins, draws, losses, meta)))
+        points = points_for(wins, draws, losses, meta)
+        if points != prev_points:
+            place = len(ranking) + 1
+        prev_points = points
+        ranking.append((place, name, score, points))
     return ranking
 
 

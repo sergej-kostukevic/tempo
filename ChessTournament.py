@@ -75,7 +75,7 @@ def _write_preview(tournament_dir, meta, filename, render_with):
 
 def _write_graphics_preview(tournament_dir, meta, players):
     pairings = generate_pairings(players, 1)
-    zero_standings = [Standing(p.name, 0, 0, 0, points_for(0, 0, 0, meta)) for p in players]
+    zero_standings = [Standing(p.name, 0, 0, 0, points_for(0, 0, 0, meta), place=1) for p in players]
 
     _write_preview(tournament_dir, meta, "starting_list_preview.txt", lambda m: render_starting_list(m, players))
     _write_preview(
@@ -105,7 +105,7 @@ def cmd_init(tournament_dir, args):
     if meta.mode == "SIMULTANEOUS":
         # Every round's pairings are known upfront in a round robin, so schedule
         # them all now; players report results whenever they play, in any round.
-        zero_standings = [Standing(p.name, 0, 0, 0, points_for(0, 0, 0, meta)) for p in players]
+        zero_standings = [Standing(p.name, 0, 0, 0, points_for(0, 0, 0, meta), place=1) for p in players]
         for round_no in range(1, total_rounds(len(players)) + 1):
             pairings = generate_pairings(players, round_no)
             _write_pairings(tournament_dir, meta, round_no, pairings, len(players))

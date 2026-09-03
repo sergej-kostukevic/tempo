@@ -8,3 +8,4 @@ class Standing:
     draws: int
     losses: int
     points: float
+    place: int = 0

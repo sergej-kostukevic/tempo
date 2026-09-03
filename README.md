@@ -42,6 +42,10 @@ format: Round Robin                 # required (case/spacing-insensitive, see be
 organizer: Prague Chess Club        # required
 graphics: BOX_DRAWING_LIGHT         # optional, defaults to SQL — see "Graphics styles"
 mode: ORDERED                       # optional, defaults to ORDERED — see "Tournament modes"
+tiebreaks:                          # optional, defaults to none — see "Tiebreaks"
+  - WINS_VS_TIED
+  - WINS
+  - WINS_AS_BLACK
 win_points: 1                       # optional, defaults to 1
 draw_points: 0.5                    # optional, defaults to 0.5
 loss_points: 0                      # optional, defaults to 0
@@ -153,6 +157,23 @@ from scratch, then either:
   `final_standings.csv` / `.txt` (with medals), or
 - otherwise: updates `current_standings.csv` / `.txt` with the standings so
   far (no medals).
+
+## Tiebreaks
+
+Players level on points share the same place by default (e.g. two players
+tied for 2nd both show "2nd", and the next distinct place is "4th"). Set
+`tiebreaks:` in `tournament.yaml` to a list of criteria to try, in order,
+before falling back to a shared place:
+
+| Value | Meaning |
+|-------|---------|
+| `WINS_VS_TIED` | Ranks players by wins against the others they're tied with. With more than 2 tied, it's the count of wins against every other player still in that tied group. |
+| `WINS` | Ranks players by total wins. |
+| `WINS_AS_BLACK` | Ranks players by total wins playing Black. |
+
+Each criterion only has to separate players still tied after the ones
+before it; players still tied after every criterion in the list share a
+place, same as with no `tiebreaks` at all.
 
 ## Graphics styles
 

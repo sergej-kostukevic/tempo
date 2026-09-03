@@ -1,5 +1,5 @@
 import dataclasses
-from dataclasses import dataclass, fields
+from dataclasses import dataclass, field, fields
 
 import yaml
 
@@ -35,6 +35,11 @@ GRAPHICS_STYLES = {
 # ChessTournament.py's "round" command for how each mode drives it.
 MODES = {"ORDERED", "SIMULTANEOUS"}
 
+# Tiebreak criteria for players level on points, applied in the order listed
+# in tournament.yaml; a group still tied after all of them stays tied. See
+# standings.py's _rank_groups/_tiebreak_score for how each is computed.
+TIEBREAKS = {"WINS_VS_TIED", "WINS", "WINS_AS_BLACK"}
+
 
 @dataclass
 class TournamentMeta:
@@ -43,6 +48,7 @@ class TournamentMeta:
     name: str = ""
     graphics: str = "SQL"
     mode: str = "ORDERED"
+    tiebreaks: list = field(default_factory=list)
     # Points awarded per game outcome. Defaults are standard chess scoring;
     # override in tournament.yaml for other schemes, e.g. Norway Chess uses
     # win_points: 3, draw_points: 1, loss_points: 0.
@@ -60,6 +66,12 @@ class TournamentMeta:
         self.mode = self.mode.strip().upper()
         if self.mode not in MODES:
             raise ValueError(f"Unknown mode: {self.mode!r}. Expected one of: {', '.join(sorted(MODES))}")
+        self.tiebreaks = [t.strip().upper() for t in self.tiebreaks]
+        unknown = [t for t in self.tiebreaks if t not in TIEBREAKS]
+        if unknown:
+            raise ValueError(
+                f"Unknown tiebreak(s): {', '.join(unknown)}. Expected one of: {', '.join(sorted(TIEBREAKS))}"
+            )
 
     @classmethod
     def from_yaml(cls, path):

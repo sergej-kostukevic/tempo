@@ -62,17 +62,12 @@ def _place(rank, show_medals):
 
 def _render_ranking_page(title, meta, ranking, show_medals):
     rows = []
-    prev_points = None
-    rank = 0
-    for i, (name, score, points) in enumerate(ranking):
-        if points != prev_points:
-            rank = i + 1
-            place = _place(rank, show_medals)
-        else:
-            # Tied with the row above: share the same place, blank cell instead of repeating it.
-            place = ""
-        prev_points = points
-        rows.append([place, name, score, format_points(points)])
+    prev_place = None
+    for place, name, score, points in ranking:
+        # Tied with the row above (same resolved place): share it, blank cell instead of repeating it.
+        label = _place(place, show_medals) if place != prev_place else ""
+        prev_place = place
+        rows.append([label, name, score, format_points(points)])
     header_lines = [f"Format: {meta.format} | Players: {len(ranking)}"]
     footer_lines = [f"Organized by: {meta.organizer}"]
     return render_page(
@@ -87,7 +82,7 @@ def _render_ranking_page(title, meta, ranking, show_medals):
 
 
 def _standing_ranking(standings):
-    return [(s.name, f"{s.wins}-{s.draws}-{s.losses}", s.points) for s in standings]
+    return [(s.place, s.name, f"{s.wins}-{s.draws}-{s.losses}", s.points) for s in standings]
 
 
 def render_final_standings(meta, ranking):
