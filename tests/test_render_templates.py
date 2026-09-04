@@ -62,7 +62,7 @@ class RenderStartingListTests(unittest.TestCase):
     def test_includes_players_and_notes(self):
         from model.player import Player
 
-        meta = TournamentMeta(format="Round Robin", organizer="Test Committee")
+        meta = TournamentMeta(format="Round Robin", organizer="Test Committee", timecontrol="90 min + 30s/move", name="Test Tournament")
         table = render_starting_list(meta, [Player("Wilhelm Steinitz", "Vienna"), Player("Emanuel Lasker")])
         self.assertIn("Wilhelm Steinitz", table)
         self.assertIn("Vienna", table)
@@ -72,7 +72,7 @@ class RenderStartingListTests(unittest.TestCase):
 
 class RenderPairingsTests(unittest.TestCase):
     def test_shows_players_and_notation_result(self):
-        meta = TournamentMeta(format="Round Robin", organizer="Test Committee")
+        meta = TournamentMeta(format="Round Robin", organizer="Test Committee", timecontrol="90 min + 30s/move", name="Test Tournament")
         pairings = [Pairing("Wilhelm Steinitz", "Emanuel Lasker", "1")]
         table = render_pairings(meta, 1, pairings, 2)
         self.assertIn("ROUND 1 PAIRINGS", table)
@@ -83,7 +83,7 @@ class RenderPairingsTests(unittest.TestCase):
 
 class RankingPageTests(unittest.TestCase):
     def setUp(self):
-        self.meta = TournamentMeta(format="Round Robin", organizer="Test Committee")
+        self.meta = TournamentMeta(format="Round Robin", organizer="Test Committee", timecontrol="90 min + 30s/move", name="Test Tournament")
         self.standings = [
             Standing("Wilhelm Steinitz", 1, 0, 0, 1.0, place=1),
             Standing("Emanuel Lasker", 0, 1, 0, 0.5, place=2),

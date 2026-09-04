@@ -45,7 +45,8 @@ TIEBREAKS = {"WINS_VS_TIED", "WINS", "WINS_AS_BLACK"}
 class TournamentMeta:
     format: str
     organizer: str
-    name: str = ""
+    timecontrol: str
+    name: str
     graphics: str = "SQL"
     mode: str = "ORDERED"
     tiebreaks: list = field(default_factory=list)

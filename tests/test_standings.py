@@ -18,12 +18,12 @@ def by_name(standings):
 
 class PointsForTests(unittest.TestCase):
     def test_default_chess_scoring(self):
-        meta = TournamentMeta(format="Round Robin", organizer="x")
+        meta = TournamentMeta(format="Round Robin", organizer="x", timecontrol="90 min + 30s/move", name="Test Tournament")
         self.assertEqual(points_for(2, 1, 1, meta), 2.5)
 
     def test_custom_scoring_scheme(self):
         # e.g. Norway Chess-style scoring.
-        meta = TournamentMeta(format="Round Robin", organizer="x", win_points=3, draw_points=1, loss_points=0)
+        meta = TournamentMeta(format="Round Robin", organizer="x", timecontrol="90 min + 30s/move", name="Test Tournament", win_points=3, draw_points=1, loss_points=0)
         self.assertEqual(points_for(2, 1, 1, meta), 7)
 
 
@@ -32,7 +32,7 @@ class ComputeStandingsTallyTests(unittest.TestCase):
         self._tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self._tmp.cleanup)
         self.dir = Path(self._tmp.name)
-        self.meta = TournamentMeta(format="Round Robin", organizer="x")
+        self.meta = TournamentMeta(format="Round Robin", organizer="x", timecontrol="90 min + 30s/move", name="Test Tournament")
 
     def test_tallies_wins_draws_losses(self):
         write_pairings_csv(
@@ -81,7 +81,7 @@ class PlaceAssignmentTests(unittest.TestCase):
         self.dir = Path(self._tmp.name)
 
     def test_ties_share_a_place_and_skip_ranks_by_default(self):
-        meta = TournamentMeta(format="Round Robin", organizer="x")
+        meta = TournamentMeta(format="Round Robin", organizer="x", timecontrol="90 min + 30s/move", name="Test Tournament")
         # Steinitz beats Lasker and Capablanca; Alekhine loses to everyone.
         write_pairings_csv(
             self.dir,
@@ -125,12 +125,12 @@ class TiebreakTests(unittest.TestCase):
         self.players = players(["Wilhelm Steinitz", "Emanuel Lasker", "Jose Raul Capablanca"])
 
     def test_no_tiebreaks_shares_the_place(self):
-        meta = TournamentMeta(format="Round Robin", organizer="x")
+        meta = TournamentMeta(format="Round Robin", organizer="x", timecontrol="90 min + 30s/move", name="Test Tournament")
         standings = by_name(compute_standings(self.players, self.dir, 1, meta))
         self.assertEqual(standings["Wilhelm Steinitz"].place, standings["Emanuel Lasker"].place)
 
     def test_wins_vs_tied_ranks_the_head_to_head_winner_first(self):
-        meta = TournamentMeta(format="Round Robin", organizer="x", tiebreaks=["WINS_VS_TIED"])
+        meta = TournamentMeta(format="Round Robin", organizer="x", timecontrol="90 min + 30s/move", name="Test Tournament", tiebreaks=["WINS_VS_TIED"])
         standings = by_name(compute_standings(self.players, self.dir, 1, meta))
         self.assertLess(standings["Wilhelm Steinitz"].place, standings["Emanuel Lasker"].place)
 
@@ -158,22 +158,22 @@ class CyclicTiebreakTests(unittest.TestCase):
         self.players = players(["Wilhelm Steinitz", "Emanuel Lasker", "Jose Raul Capablanca", "Alexander Alekhine"])
 
     def test_wins_vs_tied_alone_cannot_break_a_cycle(self):
-        meta = TournamentMeta(format="Round Robin", organizer="x", tiebreaks=["WINS_VS_TIED"])
+        meta = TournamentMeta(format="Round Robin", organizer="x", timecontrol="90 min + 30s/move", name="Test Tournament", tiebreaks=["WINS_VS_TIED"])
         standings = by_name(compute_standings(self.players, self.dir, 1, meta))
         places = {standings[name].place for name in ("Wilhelm Steinitz", "Emanuel Lasker", "Jose Raul Capablanca")}
         self.assertEqual(places, {1})
 
     def test_falls_through_to_the_next_criterion(self):
         # Steinitz's win over Alekhine was as Black; the other two won as White.
-        meta = TournamentMeta(format="Round Robin", organizer="x", tiebreaks=["WINS_VS_TIED", "WINS_AS_BLACK"])
+        meta = TournamentMeta(format="Round Robin", organizer="x", timecontrol="90 min + 30s/move", name="Test Tournament", tiebreaks=["WINS_VS_TIED", "WINS_AS_BLACK"])
         standings = by_name(compute_standings(self.players, self.dir, 1, meta))
         self.assertEqual(standings["Wilhelm Steinitz"].place, 1)
         self.assertEqual(standings["Emanuel Lasker"].place, 2)
         self.assertEqual(standings["Jose Raul Capablanca"].place, 2)
 
     def test_order_of_criteria_changes_the_outcome(self):
-        meta_a = TournamentMeta(format="Round Robin", organizer="x", tiebreaks=["WINS_AS_BLACK"])
-        meta_b = TournamentMeta(format="Round Robin", organizer="x", tiebreaks=["WINS_VS_TIED", "WINS_AS_BLACK"])
+        meta_a = TournamentMeta(format="Round Robin", organizer="x", timecontrol="90 min + 30s/move", name="Test Tournament", tiebreaks=["WINS_AS_BLACK"])
+        meta_b = TournamentMeta(format="Round Robin", organizer="x", timecontrol="90 min + 30s/move", name="Test Tournament", tiebreaks=["WINS_VS_TIED", "WINS_AS_BLACK"])
         standings_a = by_name(compute_standings(self.players, self.dir, 1, meta_a))
         standings_b = by_name(compute_standings(self.players, self.dir, 1, meta_b))
         # WINS_AS_BLACK alone already separates Steinitz; WINS_VS_TIED first

@@ -89,7 +89,12 @@ validated against `GRAPHICS_STYLES` — must be kept in sync with
 `render/style.STYLES`), `mode` (uppercased, validated against `MODES`), and
 each entry of `tiebreaks` (uppercased, validated against `TIEBREAKS`).
 Any `ValueError` raised here is caught in `ChessTournament.main()` and
-surfaced as `Error: ...`.
+surfaced as `Error: ...`. `timecontrol` and `name` (like `format`/
+`organizer`) are required fields with no dataclass default, so they must
+stay positioned before any field that has one; neither is normalized or
+validated. `timecontrol` is rendered as its own "Time control: ..." header
+line below "Format: ... | Players: ..." on every page; `name` is rendered
+centered above the page title (`render/templates.py`).
 
 ### Tournament modes (`ChessTournament.py`, `standings.py`)
 
@@ -251,9 +256,11 @@ before adding another style.
 - Medals (🥇🥈🥉) are exclusive to `FINAL STANDINGS`; round-by-round
   standings use plain ordinals (`show_medals` flag in
   `_render_ranking_page`).
-- The tournament's `name:` (if set) renders as a centered line above the
-  page title, inside the same banner block; it's a no-op when unset, so
-  tournaments without a `name` render identically to before it existed.
+- The tournament's `name:` (required in `tournament.yaml`, like `format`/
+  `organizer`/`timecontrol`) renders as a centered line above the page
+  title, inside the same banner block. `render_page()`'s own
+  `tournament_name` parameter is still optional/falsy-skippable at that
+  layer — only `TournamentMeta` enforces it being present.
 - `display_width()`/`char_width()` in `render/table.py` account for
   double-width emoji when padding columns — needed for the medal column.
 

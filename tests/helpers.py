@@ -21,7 +21,12 @@ CHAMPIONS = [
 
 
 def write_tournament_yaml(tournament_dir, **overrides):
-    data = {"format": "Round Robin", "organizer": "Test Committee"}
+    data = {
+        "format": "Round Robin",
+        "organizer": "Test Committee",
+        "timecontrol": "90 min + 30s/move",
+        "name": "Test Tournament",
+    }
     data.update(overrides)
     (tournament_dir / "tournament.yaml").write_text(yaml.safe_dump(data), encoding="utf-8")
 

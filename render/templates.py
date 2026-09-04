@@ -21,7 +21,7 @@ def ordinal(n):
 
 def render_starting_list(meta, players):
     rows = [[str(i + 1), player.name, player.note] for i, player in enumerate(players)]
-    header_lines = [f"Format: {meta.format} | Players: {len(players)}"]
+    header_lines = [f"Format: {meta.format} | Players: {len(players)}", f"Time control: {meta.timecontrol}"]
     footer_lines = [f"Organized by: {meta.organizer}"]
     return render_page(
         "STARTING LIST",
@@ -36,7 +36,7 @@ def render_starting_list(meta, players):
 
 def render_pairings(meta, round_no, pairings, player_count):
     rows = [[p.player1, format_result(p.result), p.player2] for p in pairings]
-    header_lines = [f"Format: {meta.format} | Players: {player_count}"]
+    header_lines = [f"Format: {meta.format} | Players: {player_count}", f"Time control: {meta.timecontrol}"]
     footer_lines = [f"Organized by: {meta.organizer}"]
     return render_page(
         f"ROUND {round_no} PAIRINGS",
@@ -68,7 +68,7 @@ def _render_ranking_page(title, meta, ranking, show_medals):
         label = _place(place, show_medals) if place != prev_place else ""
         prev_place = place
         rows.append([label, name, score, format_points(points)])
-    header_lines = [f"Format: {meta.format} | Players: {len(ranking)}"]
+    header_lines = [f"Format: {meta.format} | Players: {len(ranking)}", f"Time control: {meta.timecontrol}"]
     footer_lines = [f"Organized by: {meta.organizer}"]
     return render_page(
         title,

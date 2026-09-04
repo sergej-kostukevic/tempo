@@ -37,9 +37,10 @@ Create a folder under `data/<tournament_name>/` with two files:
 **`tournament.yaml`**
 
 ```yaml
-name: Prague Masters, 9th edition   # optional, shown at the top of every page
+name: Prague Masters, 9th edition   # required, shown at the top of every page
 format: Round Robin                 # required (case/spacing-insensitive, see below)
 organizer: Prague Chess Club        # required
+timecontrol: 90 min + 30s/move      # required, shown as-is on every page
 graphics: BOX_DRAWING_LIGHT         # optional, defaults to SQL — see "Graphics styles"
 mode: ORDERED                       # optional, defaults to ORDERED — see "Tournament modes"
 tiebreaks:                          # optional, defaults to none — see "Tiebreaks"
@@ -51,9 +52,11 @@ draw_points: 0.5                    # optional, defaults to 0.5
 loss_points: 0                      # optional, defaults to 0
 ```
 
-Only `format` and `organizer` are required. `format` accepts any spelling/
-casing of "round robin" (`Round Robin`, `round-robin`, `round_robin`, ...)
-and is always displayed as `Round-robin`.
+`name`, `format`, `organizer`, and `timecontrol` are all required. `format`
+accepts any spelling/casing of "round robin" (`Round Robin`, `round-robin`,
+`round_robin`, ...) and is always displayed as `Round-robin`. `timecontrol`
+is shown as "Time control: ..." on its own line right below
+"Format: ... | Players: ..." on every rendered page.
 
 **`starting_list.csv`** — one player per line, name first. A second column
 is optional and shown as a "Note" in `starting_list.txt` (handy for an email
