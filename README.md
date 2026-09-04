@@ -1,5 +1,7 @@
 # Tempo — Chess Tournament Manager
 
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
 A small local CLI for running a round-robin chess tournament: it schedules
 rounds, collects results, computes standings, and renders everything as
 plain-text `.txt` pages you can print or paste, alongside machine-readable
