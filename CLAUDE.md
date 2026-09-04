@@ -6,12 +6,8 @@ collects results typed into `.csv` files, computes standings, and renders
 (setup, commands, result codes, graphics styles). This file is operating
 guidance for Claude Code sessions.
 
-## Repo-specific rules (override global/company defaults)
+## Repo-specific rules
 
-- **Do not use any global skills for this repo** (e.g. `git-commit-with-jira`,
-  `atlassian`, `sage`, etc.) — they don't apply here.
-- **Commit only via plain `git add`/`git commit` through Bash.** Never use a
-  commit skill.
 - **Only commit when the user explicitly says "commit this."** Never commit
   proactively, even right after finishing a feature.
 - Prefer one commit per logical feature/change, matching the existing
