@@ -22,11 +22,16 @@ guidance for Claude Code sessions.
 - Within a tournament directory, `.csv` files (and `tournament.yaml`) are
   the only files ever read back by the tool; `.txt` reports are one-way
   rendered output and live under `reports/txt/` — see "File layout" below.
-- There is no automated test suite. Verify changes by running the CLI
-  against a scratch tournament directory under `data/` (e.g.
-  `data/test_tournament_1`, which has a full 5-round history already played
-  out) and inspecting the printed/written output. Always check backward
-  compatibility against tournaments that predate a new optional field.
+- There's an automated `tests/` suite (plain stdlib `unittest`, no extra
+  dependencies) — run it with `python3 -m unittest discover -s tests -t .`
+  before considering a change done. It uses temp directories and former
+  chess champions as player names (`tests/helpers.py`), never touching
+  `data/`. It doesn't replace manually exercising the CLI against a scratch
+  tournament directory under `data/` (e.g. `data/test_tournament_1`, which
+  has a full 5-round history already played out) when a change is easier to
+  eyeball than to assert on — do both for anything non-trivial. Always check
+  backward compatibility against tournaments that predate a new optional
+  field.
 
 ## Architecture
 
@@ -46,6 +51,7 @@ render/
   style.py           GraphicsStyle / LineWeight: the box-drawing style system
   table.py           Low-level table primitives (hline, row, boxed, width padding)
   templates.py       Page builders (starting list, pairings, round/final/current standings)
+tests/               unittest suite (helpers.py has shared fixtures + champion player names)
 ```
 
 Data flow for one round: `ChessTournament.py` calls `pairings.py` to

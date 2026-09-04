@@ -220,9 +220,22 @@ data/<tournament>/reports/txt/  Rendered .txt reports (see layout above)
 (predating the `init`/`round` commands) kept for reference; the CLI above
 is the current tool.
 
+## Running the tests
+
+```bash
+python3 -m unittest discover -s tests -t .
+```
+
+The suite is plain stdlib `unittest` — no extra dependencies. It covers the
+CSV model, `tournament.yaml` validation, pairing/color-balance math,
+standings tiebreaks, every rendering layer (including golden-output checks
+for `render_page`), and end-to-end `init`/`round` flows for both tournament
+modes. Test scenarios use former world chess champions as stand-in player
+names (see `tests/helpers.py`).
+
 ## Notes
 
 - `data/` is git-ignored — tournament files are local-only, never committed.
-- Only application code under version control; there is no automated test
-  suite — verify changes by running the CLI against a scratch tournament
-  directory under `data/`.
+- Only application code and `tests/` are under version control; tournament
+  data itself is still best verified by running the CLI against a scratch
+  tournament directory under `data/`.
