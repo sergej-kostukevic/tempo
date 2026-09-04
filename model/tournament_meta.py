@@ -32,7 +32,7 @@ GRAPHICS_STYLES = {
 # ORDERED: rounds are played and recorded one at a time, in order (the
 # default). SIMULTANEOUS: every round's pairings are scheduled upfront and
 # players report results whenever they play, in any round, at any time; see
-# ChessTournament.py's "round" command for how each mode drives it.
+# Tempo.py's "round" command for how each mode drives it.
 MODES = {"ORDERED", "SIMULTANEOUS"}
 
 # Tiebreak criteria for players level on points, applied in the order listed

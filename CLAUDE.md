@@ -1,4 +1,4 @@
-# chess_tournament
+# Tempo
 
 Local CLI that runs a round-robin chess tournament: schedules rounds,
 collects results typed into `.csv` files, computes standings, and renders
@@ -36,10 +36,9 @@ guidance for Claude Code sessions.
 ## Architecture
 
 ```
-ChessTournament.py   CLI entry point: argparse, "init" and "round" commands
+Tempo.py   CLI entry point: argparse, "init" and "round" commands
 pairings.py          Round-robin seat rotation + color balancing (generate_pairings, total_rounds)
 standings.py         Tallies wins/draws/losses from played rounds -> Standing
-ranking.py           Legacy standalone prototype (pre-init/round), kept for reference only
 model/
   tournament_meta.py TournamentMeta dataclass, tournament.yaml loading/validation
   player.py          Player dataclass (name, optional note)
@@ -54,14 +53,14 @@ render/
 tests/               unittest suite (helpers.py has shared fixtures + champion player names)
 ```
 
-Data flow for one round: `ChessTournament.py` calls `pairings.py` to
+Data flow for one round: `Tempo.py` calls `pairings.py` to
 schedule, writes `round_N_pairings.csv` (results blank), the organizer edits
 that CSV by hand, then `standings.py` reads all played rounds' CSVs to
 compute the running `Standing` per player, and `render/templates.py` turns
 all of it into `.txt` pages via `render/page.py`, written out through
-`ChessTournament._write_report()`.
+`Tempo._write_report()`.
 
-### File layout (`ChessTournament._write_report()`)
+### File layout (`Tempo._write_report()`)
 
 Every `.csv` write (`write_csv_rows`, called directly) stays flat under
 `data/<tournament>/` since the tool reads those back. Every `.txt` write
@@ -88,7 +87,7 @@ keys. `__post_init__` normalizes `format` (accepts any casing/spacing of
 validated against `GRAPHICS_STYLES` — must be kept in sync with
 `render/style.STYLES`), `mode` (uppercased, validated against `MODES`), and
 each entry of `tiebreaks` (uppercased, validated against `TIEBREAKS`).
-Any `ValueError` raised here is caught in `ChessTournament.main()` and
+Any `ValueError` raised here is caught in `Tempo.main()` and
 surfaced as `Error: ...`. `timecontrol` and `name` (like `format`/
 `organizer`) are required fields with no dataclass default, so they must
 stay positioned before any field that has one; neither is normalized or
@@ -96,7 +95,7 @@ validated. `timecontrol` is rendered as its own "Time control: ..." header
 line below "Format: ... | Players: ..." on every page; `name` is rendered
 centered above the page title (`render/templates.py`).
 
-### Tournament modes (`ChessTournament.py`, `standings.py`)
+### Tournament modes (`Tempo.py`, `standings.py`)
 
 `meta.mode` is `"ORDERED"` (default) or `"SIMULTANEOUS"` — see README's
 "Tournament modes" for the user-facing behavior. Implementation-wise:
@@ -163,7 +162,7 @@ to know anything about points or tiebreaks itself.
 - `Standing.place` is written to `round_N_standings.csv`/`final_standings.csv`
   but never read back (only `starting_list.csv` and `round_N_pairings.csv`
   are) — safe to extend `Standing` without any backward-compat read concern.
-- The zero-score `Standing`s `ChessTournament.py` builds directly for
+- The zero-score `Standing`s `Tempo.py` builds directly for
   `SIMULTANEOUS` init (bypassing `compute_standings()`) set `place=1`
   explicitly: with no games played everyone is tied for 1st.
 
@@ -241,7 +240,7 @@ before adding another style.
   (not just a 1-row table) so top/mid/bottom and left/right junctions all
   get exercised, and diff against any hand-drawn sample the user provides
   (`diff` byte-for-byte, not eyeballing).
-- `ChessTournament.py --command init --with-graphics-preview` writes every
+- `Tempo.py --command init --with-graphics-preview` writes every
   style from `render/style.STYLES`, labeled, into
   `reports/txt/preview/{starting_list,round_1_pairings,round_1_standings}_preview.txt`
   — the quickest way to eyeball a new style against all the others

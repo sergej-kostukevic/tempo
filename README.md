@@ -1,4 +1,4 @@
-# Chess Tournament
+# Tempo — Chess Tournament Manager
 
 A small local CLI for running a round-robin chess tournament: it schedules
 rounds, collects results, computes standings, and renders everything as
@@ -70,8 +70,8 @@ Jose Raul Capablanca
 ## Running a tournament
 
 ```bash
-python3 ChessTournament.py --tournament <name> --command init
-python3 ChessTournament.py --tournament <name> --command round [--round <N>]
+python3 Tempo.py --tournament <name> --command init
+python3 Tempo.py --tournament <name> --command round [--round <N>]
 ```
 
 What `init` and `round` do depends on the tournament's `mode` — see
@@ -111,11 +111,11 @@ Rounds are played and recorded one at a time, in order.
 
 ```bash
 # Generate the starting list and round 1 pairings
-python3 ChessTournament.py --tournament <name> --command init
+python3 Tempo.py --tournament <name> --command init
 
 # After round N's games are played, fill in results in round_N_pairings.csv,
 # then advance:
-python3 ChessTournament.py --tournament <name> --command round --round <N>
+python3 Tempo.py --tournament <name> --command round --round <N>
 ```
 
 `init` writes:
@@ -138,11 +138,11 @@ sessions).
 
 ```bash
 # Generate the starting list and every round's pairings at once
-python3 ChessTournament.py --tournament <name> --command init
+python3 Tempo.py --tournament <name> --command init
 
 # Whenever any games have been played, fill in their results in the
 # matching round_N_pairings.csv (any round, any number of games), then:
-python3 ChessTournament.py --tournament <name> --command round
+python3 Tempo.py --tournament <name> --command round
 ```
 
 `init` writes:
@@ -197,7 +197,7 @@ drawn. Values are case-insensitive.
 Not sure which to pick? Add `--with-graphics-preview` to `init`:
 
 ```bash
-python3 ChessTournament.py --tournament <name> --command init --with-graphics-preview
+python3 Tempo.py --tournament <name> --command init --with-graphics-preview
 ```
 
 This writes every style, one after another (each labeled with its name),
@@ -210,7 +210,7 @@ for `graphics:`. Ignored by the `round` command.
 ## Project layout
 
 ```
-ChessTournament.py       CLI entry point (init / round commands)
+Tempo.py       CLI entry point (init / round commands)
 pairings.py              Round-robin scheduling
 standings.py             Score tallying from played rounds
 model/                   Dataclasses + generic CSV (de)serialization, tournament.yaml loading
@@ -218,10 +218,6 @@ render/                  .txt page rendering (layout, box-drawing styles, page t
 data/<tournament>/       Per-tournament input + generated output (not version-controlled)
 data/<tournament>/reports/txt/  Rendered .txt reports (see layout above)
 ```
-
-`ranking.py` / `ChessTournament.sh` are an earlier standalone prototype
-(predating the `init`/`round` commands) kept for reference; the CLI above
-is the current tool.
 
 ## Running the tests
 
