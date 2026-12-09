@@ -58,8 +58,12 @@ all of it into `.txt` pages via `render/page.py`, written out through
 
 ### File layout (`Tempo._write_report()`)
 
-Every `.csv` write (`write_csv_rows`, called directly) stays flat under
-`data/<tournament>/` since the tool reads those back. Every `.txt` write
+Input/protocol `.csv` writes (`starting_list.csv`, `round_N_pairings.csv`,
+via `write_csv_rows` called directly) stay flat under `data/<tournament>/`
+since the tool reads those back. Every `*_standings.csv` (`round_N`,
+`current`, `final`) is derived from the pairings protocols and never read
+back, so it goes through `_write_standings_csv()` into
+`data/<tournament>/derived/` — keep the root to protocols only. Every `.txt` write
 goes through `_write_report(tournament_dir, filename, table)`, which
 `print()`s the table and writes it under `data/<tournament>/reports/txt/`
 (creating the directory if needed) — never at the tournament root. When
@@ -155,7 +159,7 @@ to know anything about points or tiebreaks itself.
 - Both counters (`wins_as_black`, `head_to_head_wins`) are built in the same
   pass over `round_N_pairings.csv` files that produces the win/draw/loss
   tally, scoped to the same `through_round`/`allow_missing` semantics.
-- `Standing.place` is written to `round_N_standings.csv`/`final_standings.csv`
+- `Standing.place` is written to `derived/round_N_standings.csv`/`derived/final_standings.csv`
   but never read back (only `starting_list.csv` and `round_N_pairings.csv`
   are) — safe to extend `Standing` without any backward-compat read concern.
 - The zero-score `Standing`s `Tempo.py` builds directly for

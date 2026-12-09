@@ -32,6 +32,14 @@ def _write_report(tournament_dir, filename, table):
     (reports_dir / filename).write_text(table + "\n", encoding="utf-8")
 
 
+def _write_standings_csv(tournament_dir, filename, standings):
+    # Standings are derived from the pairings protocols and never read back,
+    # so they stay out of the tournament root, which holds only the protocols.
+    derived_dir = tournament_dir / "derived"
+    derived_dir.mkdir(exist_ok=True)
+    write_csv_rows(derived_dir / filename, standings)
+
+
 def _write_pairings(tournament_dir, meta, round_no, pairings, player_count):
     write_csv_rows(tournament_dir / f"round_{round_no}_pairings.csv", pairings)
     table = render_pairings(meta, round_no, pairings, player_count)
@@ -45,19 +53,19 @@ def _rerender_pairings_txt(tournament_dir, meta, round_no, player_count):
 
 
 def _write_round_standings(tournament_dir, meta, round_no, standings):
-    write_csv_rows(tournament_dir / f"round_{round_no}_standings.csv", standings)
+    _write_standings_csv(tournament_dir, f"round_{round_no}_standings.csv", standings)
     table = render_round_standings(meta, round_no, standings)
     _write_report(tournament_dir, f"round_{round_no}_standings.txt", table)
 
 
 def _write_final_standings(tournament_dir, meta, standings):
-    write_csv_rows(tournament_dir / "final_standings.csv", standings)
+    _write_standings_csv(tournament_dir, "final_standings.csv", standings)
     table = render_final_standings_from_standings(meta, standings)
     _write_report(tournament_dir, "final_standings.txt", table)
 
 
 def _write_current_standings(tournament_dir, meta, standings):
-    write_csv_rows(tournament_dir / "current_standings.csv", standings)
+    _write_standings_csv(tournament_dir, "current_standings.csv", standings)
     table = render_current_standings(meta, standings)
     _write_report(tournament_dir, "current_standings.txt", table)
 

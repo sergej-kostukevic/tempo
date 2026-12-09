@@ -51,8 +51,8 @@ class OrderedModeTests(unittest.TestCase):
             if round_no < total_rounds:
                 self.assertTrue((self.dir / f"round_{round_no + 1}_pairings.csv").exists())
 
-        self.assertTrue((self.dir / "final_standings.csv").exists())
-        final = read_csv_rows(self.dir / "final_standings.csv", Standing)
+        self.assertTrue((self.dir / "derived" / "final_standings.csv").exists())
+        final = read_csv_rows(self.dir / "derived" / "final_standings.csv", Standing)
         self.assertEqual(len(final), len(self.names))
         self.assertEqual(final[0].place, 1)
         self.assertEqual([s.place for s in final], sorted(s.place for s in final))
@@ -93,10 +93,10 @@ class SimultaneousModeTests(unittest.TestCase):
         total_rounds = Tempo.total_rounds(len(self.names))
         for round_no in range(1, total_rounds + 1):
             self.assertTrue((self.dir / f"round_{round_no}_pairings.csv").exists())
-            standings = read_csv_rows(self.dir / f"round_{round_no}_standings.csv", Standing)
+            standings = read_csv_rows(self.dir / "derived" / f"round_{round_no}_standings.csv", Standing)
             self.assertEqual({s.place for s in standings}, {1})
-        self.assertTrue((self.dir / "current_standings.csv").exists())
-        self.assertFalse((self.dir / "final_standings.csv").exists())
+        self.assertTrue((self.dir / "derived" / "current_standings.csv").exists())
+        self.assertFalse((self.dir / "derived" / "final_standings.csv").exists())
 
     def test_partial_results_update_current_standings_not_final(self):
         Tempo.cmd_init(self.dir, namespace(with_graphics_preview=False))
@@ -105,9 +105,9 @@ class SimultaneousModeTests(unittest.TestCase):
 
         Tempo.cmd_round(self.dir, namespace(round=None))
 
-        self.assertTrue((self.dir / "current_standings.csv").exists())
-        self.assertFalse((self.dir / "final_standings.csv").exists())
-        current = {s.name: s for s in read_csv_rows(self.dir / "current_standings.csv", Standing)}
+        self.assertTrue((self.dir / "derived" / "current_standings.csv").exists())
+        self.assertFalse((self.dir / "derived" / "final_standings.csv").exists())
+        current = {s.name: s for s in read_csv_rows(self.dir / "derived" / "current_standings.csv", Standing)}
         winners = {p.player1 for p in pairings}
         for name, standing in current.items():
             self.assertEqual(standing.points > 0, name in winners)
@@ -121,7 +121,7 @@ class SimultaneousModeTests(unittest.TestCase):
 
         Tempo.cmd_round(self.dir, namespace(round=None))
 
-        self.assertTrue((self.dir / "final_standings.csv").exists())
+        self.assertTrue((self.dir / "derived" / "final_standings.csv").exists())
         self.assertIn("🥇", (self.dir / "reports" / "txt" / "final_standings.txt").read_text(encoding="utf-8"))
 
     def test_round_number_is_ignored_in_simultaneous_mode(self):
@@ -159,7 +159,7 @@ class MainEntryPointTests(unittest.TestCase):
         write_pairings_csv(self.tournament_dir, 1, [(p.player1, p.player2, "1") for p in pairings])
 
         self._run("--tournament", "steinitz_memorial", "--command", "round", "--round", "1")
-        self.assertTrue((self.tournament_dir / "round_1_standings.csv").exists())
+        self.assertTrue((self.tournament_dir / "derived" / "round_1_standings.csv").exists())
 
     def test_value_error_surfaces_as_system_exit_with_message(self):
         self._run("--tournament", "steinitz_memorial", "--command", "init")

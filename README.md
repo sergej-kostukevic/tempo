@@ -15,8 +15,7 @@ data/<tournament>/
   tournament.yaml               # config (see below)
   starting_list.csv             # input: the player list
   round_N_pairings.csv          # working data: pairings + results you fill in
-  round_N_standings.csv         # derived data: standings, written by the tool
-  final_standings.csv           # derived data: final standings, written by the tool
+  derived/*_standings.csv       # derived data: standings, written by the tool
   reports/txt/*.txt             # rendered output — never read back by the tool
 ```
 
