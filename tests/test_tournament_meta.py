@@ -2,8 +2,15 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from layout import config_path
 from model.tournament_meta import TournamentMeta
 from tests.helpers import write_tournament_yaml
+
+
+def write_config(tournament_dir, text):
+    path = config_path(tournament_dir)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text, encoding="utf-8")
 
 
 class TournamentMetaFromYamlTests(unittest.TestCase):
@@ -20,40 +27,36 @@ class TournamentMetaFromYamlTests(unittest.TestCase):
             timecontrol="90 min + 30s/move",
             name="Committee Cup",
         )
-        meta = TournamentMeta.from_yaml(self.dir / "tournament.yaml")
+        meta = TournamentMeta.from_yaml(config_path(self.dir))
         self.assertEqual(meta.organizer, "Committee")
         self.assertEqual(meta.timecontrol, "90 min + 30s/move")
         self.assertEqual(meta.name, "Committee Cup")
 
     def test_missing_required_field_raises(self):
-        (self.dir / "tournament.yaml").write_text("format: Round Robin\n", encoding="utf-8")
+        write_config(self.dir, "format: Round Robin\n")
         with self.assertRaises(ValueError):
-            TournamentMeta.from_yaml(self.dir / "tournament.yaml")
+            TournamentMeta.from_yaml(config_path(self.dir))
 
     def test_missing_timecontrol_alone_raises(self):
-        (self.dir / "tournament.yaml").write_text(
-            "format: Round Robin\norganizer: Committee\nname: Committee Cup\n", encoding="utf-8"
-        )
+        write_config(self.dir, "format: Round Robin\norganizer: Committee\nname: Committee Cup\n")
         with self.assertRaises(ValueError) as ctx:
-            TournamentMeta.from_yaml(self.dir / "tournament.yaml")
+            TournamentMeta.from_yaml(config_path(self.dir))
         self.assertIn("timecontrol", str(ctx.exception))
 
     def test_missing_name_alone_raises(self):
-        (self.dir / "tournament.yaml").write_text(
-            "format: Round Robin\norganizer: Committee\ntimecontrol: 90 min + 30s/move\n", encoding="utf-8"
-        )
+        write_config(self.dir, "format: Round Robin\norganizer: Committee\ntimecontrol: 90 min + 30s/move\n")
         with self.assertRaises(ValueError) as ctx:
-            TournamentMeta.from_yaml(self.dir / "tournament.yaml")
+            TournamentMeta.from_yaml(config_path(self.dir))
         self.assertIn("name", str(ctx.exception))
 
     def test_unknown_field_raises(self):
         write_tournament_yaml(self.dir, unexpected_field="oops")
         with self.assertRaises(ValueError):
-            TournamentMeta.from_yaml(self.dir / "tournament.yaml")
+            TournamentMeta.from_yaml(config_path(self.dir))
 
     def test_defaults(self):
         write_tournament_yaml(self.dir)
-        meta = TournamentMeta.from_yaml(self.dir / "tournament.yaml")
+        meta = TournamentMeta.from_yaml(config_path(self.dir))
         self.assertEqual(meta.graphics, "SQL")
         self.assertEqual(meta.mode, "ORDERED")
         self.assertEqual(meta.tiebreaks, [])

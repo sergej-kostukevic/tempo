@@ -1,8 +1,16 @@
 #!/usr/bin/env python3
 import argparse
 import dataclasses
-from pathlib import Path
 
+from layout import (
+    DATA_DIR,
+    config_path,
+    pages_dir,
+    pairings_path,
+    preview_dir,
+    standings_dir,
+    starting_list_path,
+)
 from model.csv_model import read_csv_rows, write_csv_rows
 from model.pairing import Pairing
 from model.player import Player
@@ -19,35 +27,35 @@ from render.templates import (
 )
 from standings import compute_standings, points_for
 
-DATA_DIR = Path(__file__).resolve().parent / "data"
-
 
 def _write_report(tournament_dir, filename, table):
-    # .txt reports are pure rendered output, never read back by this tool
-    # (only the .csv files are), so they live apart from the tournament's
-    # working data under reports/txt/.
+    # .txt pages are pure rendered output, never read back by this tool (only
+    # the .csv protocols are), so they live apart from the tournament's
+    # working data under pages/.
     print(table)
-    reports_dir = tournament_dir / "reports" / "txt"
-    reports_dir.mkdir(parents=True, exist_ok=True)
-    (reports_dir / filename).write_text(table + "\n", encoding="utf-8")
+    out_dir = pages_dir(tournament_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    (out_dir / filename).write_text(table + "\n", encoding="utf-8")
 
 
 def _write_standings_csv(tournament_dir, filename, standings):
     # Standings are derived from the pairings protocols and never read back,
-    # so they stay out of the tournament root, which holds only the protocols.
-    derived_dir = tournament_dir / "derived"
-    derived_dir.mkdir(exist_ok=True)
-    write_csv_rows(derived_dir / filename, standings)
+    # so they stay out of protocols/, which holds only the schedules/results.
+    out_dir = standings_dir(tournament_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    write_csv_rows(out_dir / filename, standings)
 
 
 def _write_pairings(tournament_dir, meta, round_no, pairings, player_count):
-    write_csv_rows(tournament_dir / f"round_{round_no}_pairings.csv", pairings)
+    path = pairings_path(tournament_dir, round_no)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    write_csv_rows(path, pairings)
     table = render_pairings(meta, round_no, pairings, player_count)
     _write_report(tournament_dir, f"round_{round_no}_pairings.txt", table)
 
 
 def _rerender_pairings_txt(tournament_dir, meta, round_no, player_count):
-    pairings = read_csv_rows(tournament_dir / f"round_{round_no}_pairings.csv", Pairing)
+    pairings = read_csv_rows(pairings_path(tournament_dir, round_no), Pairing)
     table = render_pairings(meta, round_no, pairings, player_count)
     _write_report(tournament_dir, f"round_{round_no}_pairings.txt", table)
 
@@ -75,10 +83,10 @@ def _write_preview(tournament_dir, meta, filename, render_with):
     # (labeled with its name) so they can all be compared at a glance.
     sections = [f"{style_name}\n{render_with(dataclasses.replace(meta, graphics=style_name))}" for style_name in STYLES]
     content = "\n\n".join(sections)
-    preview_dir = tournament_dir / "reports" / "txt" / "preview"
-    preview_dir.mkdir(parents=True, exist_ok=True)
-    (preview_dir / filename).write_text(content + "\n", encoding="utf-8")
-    print(f"Wrote {preview_dir / filename}")
+    out_dir = preview_dir(tournament_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    (out_dir / filename).write_text(content + "\n", encoding="utf-8")
+    print(f"Wrote {out_dir / filename}")
 
 
 def _write_graphics_preview(tournament_dir, meta, players):
@@ -101,8 +109,8 @@ def _write_graphics_preview(tournament_dir, meta, players):
 
 
 def cmd_init(tournament_dir, args):
-    meta = TournamentMeta.from_yaml(tournament_dir / "tournament.yaml")
-    players = read_csv_rows(tournament_dir / "starting_list.csv", Player)
+    meta = TournamentMeta.from_yaml(config_path(tournament_dir))
+    players = read_csv_rows(starting_list_path(tournament_dir), Player)
 
     starting_list_table = render_starting_list(meta, players)
     _write_report(tournament_dir, "starting_list.txt", starting_list_table)
@@ -161,8 +169,8 @@ def _cmd_round_simultaneous(tournament_dir, meta, players):
 
 
 def cmd_round(tournament_dir, args):
-    meta = TournamentMeta.from_yaml(tournament_dir / "tournament.yaml")
-    players = read_csv_rows(tournament_dir / "starting_list.csv", Player)
+    meta = TournamentMeta.from_yaml(config_path(tournament_dir))
+    players = read_csv_rows(starting_list_path(tournament_dir), Player)
 
     if meta.mode == "SIMULTANEOUS":
         _cmd_round_simultaneous(tournament_dir, meta, players)
@@ -187,7 +195,7 @@ def main():
     parser.add_argument(
         "--with-graphics-preview",
         action="store_true",
-        help="With 'init': also write every graphics style side by side under reports/txt/preview/",
+        help="With 'init': also write every graphics style side by side under pages/preview/",
     )
     args = parser.parse_args()
 

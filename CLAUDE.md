@@ -15,9 +15,10 @@ guidance for Claude Code sessions.
 - `data/` is git-ignored (see `.gitignore`) — all tournament data
   (`tournament.yaml`, `*.csv`, `*.txt`) is local-only scratch/test content,
   never tracked. Only the Python application code is version-controlled.
-- Within a tournament directory, `.csv` files (and `tournament.yaml`) are
-  the only files ever read back by the tool; `.txt` reports are one-way
-  rendered output and live under `reports/txt/` — see "File layout" below.
+- Within a tournament directory, `setup/tournament.yaml`, `entries/starting_list.csv`,
+  and `protocols/*.csv` are the only files ever read back by the tool;
+  `standings/` and `pages/` are one-way generated output — see "File layout"
+  below.
 - There's an automated `tests/` suite (plain stdlib `unittest`, no extra
   dependencies) — run it with `python3 -m unittest discover -s tests -t .`
   before considering a change done. It uses temp directories and former
@@ -33,6 +34,9 @@ guidance for Claude Code sessions.
 
 ```
 Tempo.py   CLI entry point: argparse, "init" and "round" commands
+layout.py            Per-tournament directory layout: the one place that knows
+                     where files live (config_path, starting_list_path, pairings_path,
+                     standings_dir, pages_dir, preview_dir)
 pairings.py          Round-robin seat rotation + color balancing (generate_pairings, total_rounds)
 standings.py         Tallies wins/draws/losses from played rounds -> Standing
 model/
@@ -50,24 +54,44 @@ tests/               unittest suite (helpers.py has shared fixtures + champion p
 ```
 
 Data flow for one round: `Tempo.py` calls `pairings.py` to
-schedule, writes `round_N_pairings.csv` (results blank), the organizer edits
-that CSV by hand, then `standings.py` reads all played rounds' CSVs to
-compute the running `Standing` per player, and `render/templates.py` turns
-all of it into `.txt` pages via `render/page.py`, written out through
-`Tempo._write_report()`.
+schedule, writes `protocols/round_N_pairings.csv` (results blank), the
+organizer edits that CSV by hand, then `standings.py` reads all played
+rounds' protocols to compute the running `Standing` per player, and
+`render/templates.py` turns all of it into `.txt` pages via `render/page.py`,
+written out through `Tempo._write_report()`.
 
-### File layout (`Tempo._write_report()`)
+### File layout (`layout.py`)
 
-Input/protocol `.csv` writes (`starting_list.csv`, `round_N_pairings.csv`,
-via `write_csv_rows` called directly) stay flat under `data/<tournament>/`
-since the tool reads those back. Every `*_standings.csv` (`round_N`,
-`current`, `final`) is derived from the pairings protocols and never read
-back, so it goes through `_write_standings_csv()` into
-`data/<tournament>/derived/` — keep the root to protocols only. Every `.txt` write
-goes through `_write_report(tournament_dir, filename, table)`, which
-`print()`s the table and writes it under `data/<tournament>/reports/txt/`
-(creating the directory if needed) — never at the tournament root. When
-adding a new rendered page, write it through `_write_report`, not directly.
+`layout.py` is the single source of truth for the per-tournament tree — no
+other module builds these paths by hand (`standings.py` uses `pairings_path`
+too). The directories are named after their role in a chess tournament:
+
+```
+data/<tournament>/
+  setup/tournament.yaml          config_path()
+  entries/starting_list.csv      starting_list_path()
+  protocols/round_N_pairings.csv pairings_path(tournament_dir, round_no)
+  standings/*_standings.csv      standings_dir()
+  pages/*.txt                    pages_dir()
+  pages/preview/*.txt            preview_dir()
+```
+
+Only `setup/`, `entries/`, and `protocols/` are read back; `standings/` and
+`pages/` are regenerated every run. Concretely:
+
+- `_write_pairings()` creates `protocols/` as needed. No other write goes
+  there.
+- Every `*_standings.csv` (`round_N`, `current`, `final`) goes through
+  `_write_standings_csv()` into `standings/` — it is derived from the
+  protocols and never read back.
+- Every `.txt` write goes through `_write_report(tournament_dir, filename,
+  table)`, which `print()`s the table and writes it under `pages/` (creating
+  the directory if needed) — never at the tournament root. When adding a new
+  rendered page, write it through `_write_report`, not directly.
+- The graphics preview goes to `pages/preview/` via `_write_preview()`.
+
+Adding a new per-tournament file means adding a helper to `layout.py` and
+using it, not a fresh `tournament_dir / "..."` literal.
 
 ### CSV model (`model/csv_model.py`)
 
@@ -159,9 +183,10 @@ to know anything about points or tiebreaks itself.
 - Both counters (`wins_as_black`, `head_to_head_wins`) are built in the same
   pass over `round_N_pairings.csv` files that produces the win/draw/loss
   tally, scoped to the same `through_round`/`allow_missing` semantics.
-- `Standing.place` is written to `derived/round_N_standings.csv`/`derived/final_standings.csv`
-  but never read back (only `starting_list.csv` and `round_N_pairings.csv`
-  are) — safe to extend `Standing` without any backward-compat read concern.
+- `Standing.place` is written to `standings/round_N_standings.csv`/`standings/final_standings.csv`
+  but never read back (only `entries/starting_list.csv` and
+  `protocols/round_N_pairings.csv` are) — safe to extend `Standing` without
+  any backward-compat read concern.
 - The zero-score `Standing`s `Tempo.py` builds directly for
   `SIMULTANEOUS` init (bypassing `compute_standings()`) set `place=1`
   explicitly: with no games played everyone is tied for 1st.
@@ -242,7 +267,7 @@ before adding another style.
   (`diff` byte-for-byte, not eyeballing).
 - `Tempo.py --command init --with-graphics-preview` writes every
   style from `render/style.STYLES`, labeled, into
-  `reports/txt/preview/{starting_list,round_1_pairings,round_1_standings}_preview.txt`
+  `pages/preview/{starting_list,round_1_pairings,round_1_standings}_preview.txt`
   — the quickest way to eyeball a new style against all the others
   (`_write_preview()` builds each variant via `dataclasses.replace(meta,
   graphics=style_name)`, so adding a style to `STYLES` is picked up

@@ -1,5 +1,6 @@
 import dataclasses
 
+from layout import pairings_path
 from model.csv_model import read_csv_rows
 from model.pairing import BLACK_WINS, DRAW, Pairing, WHITE_WINS
 from model.standing import Standing
@@ -44,7 +45,7 @@ def compute_standings(players, tournament_dir, through_round, meta, allow_missin
     errors = []
 
     for round_no in range(1, through_round + 1):
-        path = tournament_dir / f"round_{round_no}_pairings.csv"
+        path = pairings_path(tournament_dir, round_no)
         for pairing in read_csv_rows(path, Pairing):
             game = f"{path.name}: {pairing.player1} vs {pairing.player2}"
             result = pairing.result

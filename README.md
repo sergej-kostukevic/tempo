@@ -12,15 +12,16 @@ lives in its own folder under `data/`, laid out as:
 
 ```
 data/<tournament>/
-  tournament.yaml               # config (see below)
-  starting_list.csv             # input: the player list
-  round_N_pairings.csv          # working data: pairings + results you fill in
-  derived/*_standings.csv       # derived data: standings, written by the tool
-  reports/txt/*.txt             # rendered output — never read back by the tool
+  setup/tournament.yaml           # config (see below)
+  entries/starting_list.csv       # input: the player list
+  protocols/round_N_pairings.csv  # working data: pairings + results you fill in
+  standings/*_standings.csv       # derived data: standings, written by the tool
+  pages/*.txt                     # rendered output — never read back by the tool
 ```
 
-Only the `.csv` files (and `tournament.yaml`) are ever read back by the
-tool; every `.txt` under `reports/txt/` is one-way rendered output.
+Only `setup/tournament.yaml`, `entries/starting_list.csv`, and the
+`protocols/*.csv` files are ever read back by the tool; everything under
+`standings/` and `pages/` is one-way generated output.
 
 ## Requirements
 
@@ -34,8 +35,9 @@ pip install -r requirements.txt
 ## Setting up a tournament
 
 Create a folder under `data/<tournament_name>/` with two files:
+`setup/tournament.yaml` and `entries/starting_list.csv`.
 
-**`tournament.yaml`**
+**`setup/tournament.yaml`**
 
 ```yaml
 name: Prague Masters, 9th edition   # required, shown at the top of every page
@@ -59,7 +61,7 @@ accepts any spelling/casing of "round robin" (`Round Robin`, `round-robin`,
 is shown as "Time control: ..." on its own line right below
 "Format: ... | Players: ..." on every rendered page.
 
-**`starting_list.csv`** — one player per line, name first. A second column
+**`entries/starting_list.csv`** — one player per line, name first. A second column
 is optional and shown as a "Note" in `starting_list.txt` (handy for an email
 address, club, or rating):
 
@@ -82,7 +84,8 @@ everyone once, with a bye round added for odd player counts).
 
 ### Recording results
 
-Open a `round_N_pairings.csv` and fill in the third column for each game:
+Open the round's file under `protocols/` (`round_N_pairings.csv`) and fill in
+the third column for each game:
 
 | Code | Meaning    |
 |------|------------|
@@ -114,21 +117,26 @@ Rounds are played and recorded one at a time, in order.
 # Generate the starting list and round 1 pairings
 python3 Tempo.py --tournament <name> --command init
 
-# After round N's games are played, fill in results in round_N_pairings.csv,
-# then advance:
+# After round N's games are played, fill in results in the round's protocol,
+# protocols/round_N_pairings.csv, then advance:
 python3 Tempo.py --tournament <name> --command round --round <N>
 ```
 
 `init` writes:
-- `starting_list.csv` / `.txt` — the player list
-- `round_1_pairings.csv` / `.txt` — round 1's pairings, results blank
+- `pages/starting_list.txt` — the player list, rendered from your
+  `entries/starting_list.csv`
+- `protocols/round_1_pairings.csv` + `pages/round_1_pairings.txt` — round 1's
+  pairings, results blank
 
-`round --round N` requires every game in `round_N_pairings.csv` to already
-have a result, then writes:
-- `round_N_pairings.txt` — re-rendered with the results filled in
-- `round_N_standings.csv` / `.txt` — standings after round N
-- if round N was the last round: `final_standings.csv` / `.txt` (with medals)
-- otherwise: `round_{N+1}_pairings.csv` / `.txt` for the next round
+`round --round N` requires every game in `protocols/round_N_pairings.csv` to
+already have a result, then writes:
+- `pages/round_N_pairings.txt` — re-rendered with the results filled in
+- `standings/round_N_standings.csv` + `pages/round_N_standings.txt` — standings
+  after round N
+- if round N was the last round: `standings/final_standings.csv` +
+  `pages/final_standings.txt` (with medals)
+- otherwise: `protocols/round_{N+1}_pairings.csv` +
+  `pages/round_{N+1}_pairings.txt` for the next round
 
 ### `SIMULTANEOUS`
 
@@ -141,26 +149,29 @@ sessions).
 # Generate the starting list and every round's pairings at once
 python3 Tempo.py --tournament <name> --command init
 
-# Whenever any games have been played, fill in their results in the
-# matching round_N_pairings.csv (any round, any number of games), then:
+# Whenever any games have been played, fill in their results in the matching
+# protocols/round_N_pairings.csv (any round, any number of games), then:
 python3 Tempo.py --tournament <name> --command round
 ```
 
 `init` writes:
-- `starting_list.csv` / `.txt` — the player list
-- `round_N_pairings.csv` / `.txt` for **every** round — results blank
-- `round_N_standings.csv` / `.txt` for every round — all players listed in
-  starting-list order with a 0-0-0 record (no medals)
-- `current_standings.csv` / `.txt` — same as above; this is the running
-  "how things stand right now" page until the tournament is complete
+- `pages/starting_list.txt` — the player list, rendered from your
+  `entries/starting_list.csv`
+- `protocols/round_N_pairings.csv` for **every** round — results blank
+- `standings/round_N_standings.csv` + `pages/round_N_standings.txt` for every
+  round — all players listed in starting-list order with a 0-0-0 record (no
+  medals)
+- `standings/current_standings.csv` + `pages/current_standings.txt` — same as
+  above; this is the running "how things stand right now" page until the
+  tournament is complete
 
-`round` (no `--round` needed) re-renders every round's `.txt` from whatever
-results are currently in its `.csv`, recomputing every round's standings
+`round` (no `--round` needed) re-renders every round's page from whatever
+results are currently in its protocol, recomputing every round's standings
 from scratch, then either:
 - if every game in every round now has a result: writes
-  `final_standings.csv` / `.txt` (with medals), or
-- otherwise: updates `current_standings.csv` / `.txt` with the standings so
-  far (no medals).
+  `standings/final_standings.csv` + `pages/final_standings.txt` (with medals), or
+- otherwise: updates `standings/current_standings.csv` +
+  `pages/current_standings.txt` with the standings so far (no medals).
 
 ## Tiebreaks
 
@@ -202,23 +213,27 @@ python3 Tempo.py --tournament <name> --command init --with-graphics-preview
 ```
 
 This writes every style, one after another (each labeled with its name),
-into `reports/txt/preview/starting_list_preview.txt`,
-`round_1_pairings_preview.txt`, and `round_1_standings_preview.txt` (the
-standings preview always shows an all-zero, starting-list-ordered table,
-regardless of `mode`) — so you can compare them all at once and pick one
-for `graphics:`. Ignored by the `round` command.
+into `pages/preview/starting_list_preview.txt`, `round_1_pairings_preview.txt`,
+and `round_1_standings_preview.txt` (the standings preview always shows an
+all-zero, starting-list-ordered table, regardless of `mode`) — so you can
+compare them all at once and pick one for `graphics:`. Ignored by the `round`
+command.
 
 ## Project layout
 
 ```
-Tempo.py       CLI entry point (init / round commands)
+Tempo.py                 CLI entry point (init / round commands)
+layout.py                Per-tournament directory layout (setup/, entries/, protocols/, standings/, pages/)
 pairings.py              Round-robin scheduling
 standings.py             Score tallying from played rounds
 model/                   Dataclasses + generic CSV (de)serialization, tournament.yaml loading
 render/                  .txt page rendering (layout, box-drawing styles, page templates)
 data/<tournament>/       Per-tournament input + generated output (not version-controlled)
-data/<tournament>/reports/txt/  Rendered .txt reports (see layout above)
 ```
+
+Inside a tournament, `setup/` and `entries/` hold what you author, `protocols/`
+holds each round's schedule and results, and `standings/` + `pages/` hold the
+generated output.
 
 ## Running the tests
 

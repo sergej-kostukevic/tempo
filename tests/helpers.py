@@ -1,5 +1,6 @@
 import yaml
 
+from layout import config_path, pairings_path, starting_list_path
 from model.csv_model import write_csv_rows
 from model.pairing import Pairing
 from model.player import Player
@@ -28,16 +29,22 @@ def write_tournament_yaml(tournament_dir, **overrides):
         "name": "Test Tournament",
     }
     data.update(overrides)
-    (tournament_dir / "tournament.yaml").write_text(yaml.safe_dump(data), encoding="utf-8")
+    path = config_path(tournament_dir)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(yaml.safe_dump(data), encoding="utf-8")
 
 
 def write_starting_list(tournament_dir, names):
-    write_csv_rows(tournament_dir / "starting_list.csv", [Player(name) for name in names])
+    path = starting_list_path(tournament_dir)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    write_csv_rows(path, [Player(name) for name in names])
 
 
 def write_pairings_csv(tournament_dir, round_no, games):
     # games: iterable of (white, black, result); result may be "" for unplayed.
+    path = pairings_path(tournament_dir, round_no)
+    path.parent.mkdir(parents=True, exist_ok=True)
     write_csv_rows(
-        tournament_dir / f"round_{round_no}_pairings.csv",
+        path,
         [Pairing(white, black, result) for white, black, result in games],
     )
